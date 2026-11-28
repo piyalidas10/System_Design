@@ -3,6 +3,27 @@
 - Redis = in-memory key-value store
 - Single-threaded but extremely optimized
 
+## Why Redis is Fast ?
+1. Redis stores data in memory instead of disk.
+  • MEMORY (RAM) — Very Fast
+  • DISK — Slow
+2. Optimized Internal Data Structures
+  • Hashes
+  • Lists
+  • Sets
+  • Sorted Sets
+  • HyperLogLogs, Bitmaps, etc.
+  All optimized for speed!
+3. Efficient Networking
+  • Uses a high-performance networking model.
+  • Minimizes latency and maximizes throughput.
+4. Lightweight Event-Driven Architecture
+  • Single-threaded event loop handles many clients.
+  • No heavy context switching or thread overhead.
+5. Minimal Overhead
+  • Minimal background processes.
+  • Focused on doing one thing: being extremely fast!
+
 ## Important
 1. Uses event loop
 2. No context switching

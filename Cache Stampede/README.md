@@ -2,6 +2,8 @@
 
 > *A deep dive into why cache misses can bring down your production database, how the Thundering Herd problem manifests at scale, and the four industry-standard mitigation strategies: Single-Flight, TTL Jitter, Stale-While-Revalidate, and Request Coalescing.*
 
+How Big Tech Prevents Cache Stampede | Locking & Double-Check Locking (System Design) : https://www.youtube.com/watch?v=rfGL5WcgC_M
+
 ---
 
 ## Table of Contents
