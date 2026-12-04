@@ -4,6 +4,8 @@ This tutorial covers 11 Docker optimization and security practices using a Node.
 
 The main difference from a Go application: Go can compile into a standalone binary, whereas Node.js applications need the Node.js runtime to execute JavaScript. Therefore, we use a **Node.js multi-stage Docker build** rather than a Go binary with a `scratch` image.
 
+Docker Image BEST Practices - From 1.1GB to 8MB : https://www.youtube.com/watch?v=4EeDdXNdP-A
+
 ---
 
 ## 1. A large Docker image for a small Node.js application

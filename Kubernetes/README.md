@@ -8,6 +8,8 @@ Kubernetes is an open-source platform designed to automate the deployment, scali
 4. Kubernetes Architecture: The Ultimate Guide : https://devtron.ai/blog/kubernetes-architecture-the-ultimate-guide/
 5. kubernetes-architecture-explained : https://devopscube.com/kubernetes-architecture-explained/
 6. Kubernetes Tutorials (Playlists) : https://www.youtube.com/playlist?list=PLiMWaCMwGJXnHmccp2xlBENZ1xr4FpjXF
+7. 
+Do You Really Need Kubernetes? (Docker Compose vs Kubernetes) : https://www.youtube.com/watch?v=sE2N0bieOq0
 
 ## Kubernetes Components
 𝗜𝗳 𝘆𝗼𝘂 𝗰𝗮𝗻 𝗲𝘅𝗽𝗹𝗮𝗶𝗻 𝘁𝗵𝗲𝘀𝗲 𝟮𝟱 𝗞𝘂𝗯𝗲𝗿𝗻𝗲𝘁𝗲𝘀 𝗰𝗼𝗺𝗽𝗼𝗻𝗲𝗻𝘁𝘀 𝘄𝗶𝘁𝗵𝗼𝘂𝘁 𝗹𝗼𝗼𝗸𝗶𝗻𝗴 𝘁𝗵𝗲𝗺 𝘂𝗽, 𝘆𝗼𝘂'𝗿𝗲 𝗮𝗹𝗿𝗲𝗮𝗱𝘆 𝗮𝗵𝗲𝗮𝗱 𝗼𝗳 𝗺𝗼𝘀𝘁 𝗗𝗲𝘃𝗢𝗽𝘀 𝗲𝗻𝗴𝗶𝗻𝗲𝗲𝗿𝘀.
@@ -167,3 +169,108 @@ Pods are scheduled on these nodes by the Control Plane, and the nodes continuous
 
 This GIF beautifully highlights how all these components interact to keep your applications running reliably and efficiently.
 
+
+## **Kubernetes (K8s)** is a container orchestration platform. It manages containerized applications automatically across multiple servers (nodes).
+
+### **What does Kubernetes do?**
+
+1. **Container Orchestration** – Manages containers across multiple machines.
+2. **Automated Deployment** – Deploys applications without manually starting containers.
+3. **Scaling** – Increases or decreases application replicas based on demand.
+4. **Load Balancing** – Distributes incoming traffic across application instances.
+5. **Self-Healing** – Restarts failed containers and replaces unhealthy Pods.
+6. **Auto Scheduling** – Decides which Worker Node should run a Pod.
+7. **Service Discovery** – Allows applications to communicate with each other using service names.
+8. **Rolling Updates** – Deploys new application versions without taking the entire application offline.
+9. **Rollback** – Reverts to a previous working application version if deployment fails.
+10. **Resource Management** – Controls CPU and memory usage through requests and limits.
+11. **Configuration Management** – Manages application configurations using ConfigMaps.
+12. **Secret Management** – Stores sensitive information using Secrets.
+13. **Storage Management** – Manages persistent storage using PV, PVC and StorageClass.
+14. **High Availability** – Helps keep applications running even when containers or nodes fail.
+15. **Networking** – Enables communication between Pods, Services and external clients.
+
+### **Real-world example**
+
+Suppose you have a banking application:
+
+**Banking Application**
+
+Angular + Banking API + PostgreSQL
+
+**Kubernetes Cluster**
+
+**Worker Node 1**
+
+Running
+
+Angular Pod
+
+API Pod
+
+**Worker Node 2**
+
+Running
+
+API Pod
+
+API Pod
+
+**Worker Node 3**
+
+Running
+
+PostgreSQL Pod
+
+Illustrative architecture, not a recommended production database deployment.
+
+If one Banking API Pod crashes, Kubernetes can automatically create a replacement.
+
+If 100 users suddenly become 10,000 users, Kubernetes can increase the number of API replicas (when autoscaling is configured).
+
+### **In one sentence**
+
+**Docker creates and runs containers; Kubernetes manages, scales, monitors and maintains containerized applications across a cluster of machines.**
+
+## **Bottleneck** in Kubernetes means a component or resource that limits the overall performance of an application, even when other components have enough capacity.
+
+### **Common Kubernetes bottlenecks**
+
+1. **CPU Bottleneck** – Application needs more CPU than the available CPU resources.
+2. **Memory Bottleneck** – Insufficient RAM causes containers to slow down or get OOMKilled.
+3. **Disk I/O Bottleneck** – Slow disk read/write operations affect application performance.
+4. **Network Bottleneck** – Network latency or limited bandwidth slows communication between Pods.
+5. **Database Bottleneck** – Too many application requests overload the database.
+6. **Node Bottleneck** – Worker Node doesn't have enough CPU or memory to schedule additional Pods.
+7. **Pod Bottleneck** – Application has too few replicas to handle incoming requests.
+8. **Load Balancer Bottleneck** – Traffic distribution or load-balancer capacity becomes a limitation.
+9. **Storage Bottleneck** – Slow Persistent Volumes affect database and file operations.
+10. **API Server Bottleneck** – Too many Kubernetes API requests affect cluster management operations.
+
+### **Real-world banking application example**
+
+**10,000 incoming requests**
+
+**Angular + Banking API Pods**
+
+Enough capacity
+
+**PostgreSQL Database**
+
+Bottleneck
+
+Database can process only a limited number of queries concurrently.
+
+Even if Kubernetes scales your Banking API from 3 Pods to 20 Pods, the database may still struggle to handle the increased traffic.
+
+### **How to identify bottlenecks?**
+
+| Tool                | Purpose                                 |
+| ------------------- | --------------------------------------- |
+| `kubectl top nodes` | Check Node CPU and memory               |
+| `kubectl top pods`  | Check Pod CPU and memory                |
+| Prometheus          | Collect performance metrics             |
+| Grafana             | Visualize performance dashboards        |
+| Kubernetes Events   | Identify scheduling and resource issues |
+
+**Remember:** Scaling Kubernetes Pods does not automatically solve every bottleneck. You must identify which component is limiting the application first.
