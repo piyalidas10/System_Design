@@ -22,6 +22,20 @@ Apache Kafka is a distributed event streaming platform that moves data from prod
 
 <img src="img/Kafka_Diagram.jpg" width="100%" />
 
+## Kafka Mental Model – 7 Key Building Blocks
+1. **Producer** – Creates and publishes events.
+2. **Topic** – Categorizes events.
+3. **Partitions** – Divide a topic into independently ordered sequences for parallelism.
+4. **Brokers** – Store and serve partitions.
+5. **Replication** – Provides fault tolerance and availability.
+6. **Consumer Groups** – Distribute partition consumption among consumers.
+7. **Offsets** – Track each consumer group's progress through each partition.
+
+Example – e-commerce application (a customer places an order, uploads a video, or requests a download):
+
+<img src="img/How Apache Kafka Works in E-Commerce.png" width="100%" />
+
+
 ## Core Components of Apache Kafka
 - ✅ Inside Kafka topic can have multiple partitions
 - ✅ Consumer will be placed inside a group only. One group can have multiple consumers. So, there can have multiple groups with multiple consumers.
@@ -131,3 +145,169 @@ ZooKeeper provides a highly reliable control plane for distributed coordination 
 For Kafka — no. Kafka’s ZooKeeper dependency is fully deprecated. ZooKeeper is gone. Kafka 4.0, released March 2025, removed it entirely. KRaft is now the only way to run Kafka.
 
 
+
+## Why Kafka? (Different Speeds, Decoupling, Ordering)
+Kafka is **not** primarily designed to execute synchronous and asynchronous operations in order. Its main purpose is to **reliably collect, store, distribute and process streams of events between multiple systems, even when they operate at different speeds.**
+
+Example – a bank transfer of ₹10,000 generates many events: debit Account A, credit Account B, update history, SMS, email, fraud check, analytics.
+
+- **Without Kafka:** the banking application directly coordinates every service. If one is slow or down, the whole request becomes slow or fails.
+- **With Kafka:** the application publishes an event once; Account, History, SMS, Email, Fraud and Analytics services consume it **independently, at their own speed**.
+
+### Different processing speeds → buffering
+| Service           | Processing speed |
+| ----------------- | ---------------- |
+| Account Service   | 100 events/sec   |
+| SMS Service       | 10 events/sec    |
+| Analytics Service | 50 events/sec    |
+| Fraud Service     | 20 events/sec    |
+
+If Kafka receives 100 events/sec, the slow SMS consumer cannot keep up immediately. Kafka **retains the events** and the consumer catches up later. This is **buffering** and **decoupling producers from consumers**.
+
+### Ordering
+- Kafka guarantees ordering **within a partition**, not across all partitions of a topic.
+- Different partitions can be processed concurrently; there is no global ordering between them.
+- To keep all events of one customer/account in order, use its ID as the **message key** (`key = account_id`) so they all land in the same partition.
+
+### Synchronous vs Asynchronous
+| Synchronous                    | Asynchronous                                          |
+| ------------------------------ | ----------------------------------------------------- |
+| Caller waits for response      | Caller doesn't wait for downstream processing         |
+| Direct request-response        | Event/message-based communication                     |
+| Tightly coupled                | Loosely coupled                                       |
+| Example: fetch account balance | Example: send transaction notification                |
+
+Kafka is commonly used for asynchronous event processing, but producers can also wait synchronously for broker acknowledgements when publishing. Sync/async are not simply properties of Kafka itself.
+
+> Think of Kafka as a **central event highway with temporary storage**, allowing services to exchange messages without depending directly on one another.
+
+## Cluster → Broker → Topic → Partition
+- **Cluster** = a group of brokers (a cluster can have just one broker). A Kafka deployment can contain one or more clusters.
+- **Broker** = a Kafka server (process) that stores partitions and serves client requests.
+- **Topic** = logical category/stream of events (e.g. `orders`, `video-upload`).
+- **Partition** = an independently ordered sequence of events within a topic.
+
+Illustrative distribution of partitions across three brokers (not necessarily replicas):
+
+| Broker 1  | Broker 2  | Broker 3  |
+| --------- | --------- | --------- |
+| Orders P0 | Orders P1 | Orders P2 |
+| Video P0  | Video P1  | Video P2  |
+
+### Why partitions?
+- With 10,000 orders and a single partition, only one consumer in a group can process it at a time.
+- Splitting `orders` into 3 partitions lets 3 consumers process in parallel (e.g. 3,334 / 3,333 / 3,333 events).
+- ⚠️ Correction: partitions **do not have to** be on different brokers to achieve parallelism. Parallelism comes from independent partitions + consumers. Spreading partitions across brokers additionally distributes storage, network and CPU load.
+
+## Replication, Leader and Followers
+Without replication, a broker crash can make its partitions unavailable. Kafka solves this with **replication**.
+
+- **Replication factor 2** = two copies of each partition; **3** = three copies.
+- **Leader replica:** handles writes (and reads by default) for its partition and coordinates replication.
+- **Follower replica:** continuously fetches records from the leader; can be elected leader if the leader fails (if eligible / in-sync).
+- Replicas of the same partition are normally placed on different brokers.
+- ⚠️ Replication does not automatically guarantee zero data loss; it also depends on producer acknowledgements, in-sync replicas and broker configuration.
+
+**Leader/Follower is per partition, NOT per topic.** One partition = one leader at a time. One broker can be leader for some partitions and follower for others.
+
+<img src="img/Kafka Leaders and Followers Explained.png" width="100%" />
+
+
+Example – topic `orders`, 3 partitions, replication factor 2, 3 brokers:
+
+| Partition | Broker 1 | Broker 2 | Broker 3 |
+| --------- | -------- | -------- | -------- |
+| P0        | Leader   | Follower | —        |
+| P1        | Follower | Leader   | —        |
+| P2        | —        | Follower | Leader   |
+
+- Broker 3 has no copy of P0 only because the replication factor is 2 (one leader + one follower). It does not mean every broker stores every partition.
+- If Broker 1 crashes, Broker 2's eligible follower of P0 can be elected the new leader → availability is maintained.
+
+## Consumer Groups and Offsets
+**Rule:** within one consumer group, a partition is assigned to only **one** consumer at a time.
+
+| Consumers in group | Partitions | Result                           |
+| ------------------ | ---------- | -------------------------------- |
+| 1                  | 3          | One consumer handles all 3       |
+| 2                  | 3          | One handles 2, another handles 1 |
+| 3                  | 3          | Each handles 1                   |
+| 5                  | 3          | Two consumers remain idle        |
+
+The number of partitions therefore limits the maximum parallelism of a consumer group.
+
+**Offset** = the position of an event within a partition (0, 1, 2, …).
+- If a consumer reads offsets 0, 1, 2 and commits offset 3, the next record to read is offset 3.
+- Kafka tracks **committed offsets separately per consumer group and per partition**:
+
+| Consumer Group    | Partition | Committed offset |
+| ----------------- | --------- | ---------------- |
+| order-service     | P0        | 3                |
+| order-service     | P1        | 5                |
+| analytics-service | P0        | 1                |
+
+- `order-service` and `analytics-service` can consume the same events independently, each with its own progress.
+- Committing an offset does **not** delete the event. Deletion is controlled by the retention policy.
+
+## Kafka Knowledge Check
+1. **4 partitions, consumer group with 2 consumers – what is possible?** Each consumer gets 2 partitions.
+2. **Broker 1 goes down – what keeps partitions served?** A replica (in-sync follower) on another broker becomes leader.
+3. **Can two consumer groups read the same topic?** Yes – each group keeps its own committed offsets.
+4. **Does offset 5 mean the event is deleted?** No – an offset is a position; retention controls deletion.
+
+**Next learning step:** Consumer Groups, Rebalancing, and how Kafka decides which consumer receives which partition.
+
+## Kafka in the Enterprise AI Data Assistant (Text-to-SQL)
+If the application receives e.g. 500 simultaneous user queries, Kafka could handle background work: query audit events, AI execution metrics, application monitoring, usage analytics and security alerts.
+
+```
+Angular → NGINX → Node.js API
+                    |
+                    +--> PostgreSQL (execute SQL)
+                    |
+                    +--> Kafka
+                           +--> Audit Consumer
+                           +--> Analytics Consumer
+                           +--> Monitoring Consumer
+```
+
+**Recommendation:** don't add Kafka to the initial 16 GB RAM implementation. Start with Node.js + PostgreSQL and add Kafka later to demonstrate event-driven architecture.
+
+## Real-World Example: Zomato (Kafka + Database)
+Full details: [Zomato_Kafka_Integration.md](Zomato_Kafka_Integration.md)
+
+- Kafka is the **central event backbone** connecting microservices in real time; services publish/consume events instead of calling each other directly.
+- **Kafka is NOT your database** – it is an event log (stream). Consumers decide **when, what and where** to save. Kafka does not write to the DB automatically.
+- `Kafka = WhatsApp messages (events)`, `DB = final record (official history)`.
+
+Order lifecycle (topics → DB writes):
+1. **Order created** → Order Service saves to DB (`status = CREATED`) and publishes to `order-created` (never lose orders).
+2. **Restaurant accepts** → consumes `order-created`, updates DB (`CONFIRMED`), publishes `order-confirmed` / `order-rejected`.
+3. **Delivery assigned** → consumes `order-confirmed`, finds nearest partner, DB (`ASSIGNED`), publishes `delivery-assigned`.
+4. **Driver location** (GPS every 2–5 s, topic `driver-location`) → **not** saved to the main DB; kept in Kafka (stream) and Redis (latest state), sometimes batched to DB later.
+5. **ETA & tracking** → consumes `driver-location` + `order-status`, produces `eta-updated`, stores latest state in Redis.
+6. **Picked / Delivered** → DB writes #4 and #5; **Payment** → DB write #6 (`SUCCESS`/`FAILED`).
+
+| Use Case          | Storage      |
+| ----------------- | ------------ |
+| Live location     | ❌ No DB      |
+| ETA updates       | ❌ No DB      |
+| Current state     | ✅ Redis      |
+| Final order state | ✅ DB         |
+| Analytics/history | ✅ DB (batch) |
+
+**Two real patterns:**
+- Pattern 1 – *Write DB first, then Kafka* (most common): `User → Service → DB → Kafka → Other Services` (strong consistency, no data loss).
+- Pattern 2 – *Event Sourcing* (advanced): `User → Kafka → Consumers → DB` (DB can be rebuilt from events).
+
+**Golden rule:** high-frequency data is never written directly to the DB. Kafka → stream, Redis → latest state, DB → final/aggregated data. Writing `driver-location` to the DB every 2 s would fail at scale (millions of writes/sec, DB locks, high latency).
+
+## Diagrams
+![Kafka and Database system design](img/Kafka%20%2B%20Database%20system%20design.jpg)
+
+![Message queue](img/message_queue.jpg)
+
+## Related Files in This Folder
+- [kafka-fundamentals.md](kafka-fundamentals.md) – detailed Q&A: why Kafka, architecture, partitions, replication, leader/follower, consumer groups, offsets, quiz.
+- [Zomato_Kafka_Integration.md](Zomato_Kafka_Integration.md) – Kafka + DB + Redis flow in a food-delivery system.
+- PDFs: `Introduction to Kafka.pdf`, `Why do we need Kafka.pdf`, `Kafka Partitions and Consumer Groups in 6 mins.pdf`, `Understanding Kafka Partitioning Strategy.pdf`, `Using Kafka With ZooKeeper.pdf`, `Uber Ride Tracking System.pdf`, `🚀 Big Tech Companies Using Kafka.pdf`.
