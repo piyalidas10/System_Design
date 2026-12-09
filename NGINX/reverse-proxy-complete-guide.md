@@ -117,7 +117,7 @@ The backend processes the request and returns the response through NGINX.
 
 Let's understand exactly what happens when a user clicks a button in your Angular application.
 
-![Complete request or response flow](imgs/Complete%20request%20or%20response%20flow.jpg)
+![Complete request or response flow](imgs/NGINX Reverse Proxy Request Flow.png)
 
 [techjockey.com](https://www.techjockey.com/detail/nginx-plus?utm_source=chatgpt.com)
 
