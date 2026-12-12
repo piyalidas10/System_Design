@@ -166,3 +166,12 @@ Communication between applications inside a department.
 - **Docker Private Network** = Network isolation and communication at the container level.
 
 You generally use both together in an AWS production deployment.
+
+
+## Production AWS banking architecture
+
+The architecture includes VPC, public/private/database subnets, multi-AZ deployment, Docker containers, ALB, NAT Gateway, RDS, WAF, CloudFront, and AWS security services.
+
+<img src="./img/Production-Ready Banking Application on AWS.png" />
+
+One important architectural note: For a real production deployment, use at least two Availability Zones for high availability. The generated diagram is a conceptual reference; its repeated AZ labels and some component placements should be corrected before treating it as an implementation blueprint.

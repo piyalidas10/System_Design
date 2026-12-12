@@ -22,6 +22,8 @@ Each file covers the threat model, implementation patterns, configuration exampl
 | 11 | **Monitoring**     | SIEM + audit logs + runtime monitoring                       | [11-monitoring-security.md](./11-monitoring-security.md) |
 | 12 | **Availability**   | Multiple nodes/zones + backups + disaster recovery           | [12-availability-resilience.md](./12-availability-resilience.md) |
 | 13 | **Compliance**     | PCI DSS, SOC 2, ISO 27001, RBI requirements as applicable    | [13-compliance.md](./13-compliance.md) |
+| 14 | **Checklist**      | Production checklist covering network, APIs, AI & DevSecOps   | [14-production-security-checklist.md](./14-production-security-checklist.md) |
+| 15 | **Security Layers**| Visual layer-by-layer request journey guide for freshers     | [Production-security-layers.md](./Production-security-layers.md) |
 
 ---
 
