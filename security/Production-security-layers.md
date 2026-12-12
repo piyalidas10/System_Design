@@ -38,8 +38,6 @@ The request travels through multiple security layers before reaching your applic
 
 ## **Layer 1: WAF (Web Application Firewall)**
 
-![How Hackers Walk Right Through WAFs](https://images.openai.com/static-rsc-4/L6AY_IiNBufXhBheG4ovCrV-g-ellA0tkqyKOdT7W0TWz940Aut2XJRLWVPPj_idjOQiaHgGXCE90ZOcROXdYmHgnynQbN4a8NIqQDb6UlnooVo03sC9KOobkYmJEnN2c5Yzh12uebR65WhAooTMix5MSbRt-RkfW2WM-TH3A5E?purpose=inline)
-
 *[How Hackers Walk Right Through WAFs | by Redfox Security | Medium](https://medium.com/@redfox_security)*
 
 **Purpose: Protect your application from malicious HTTP/HTTPS requests.**
@@ -198,8 +196,6 @@ DB_PORT=5432
 ---
 
 ## **Layer 4: Firewall / Security Groups**
-
-![The New Reality of Modern Infrastructure](https://images.openai.com/static-rsc-4/CI5Mu3e_7vT-jKr6G-tlPl7vYAcAaj_6x4zuWmSC6AekWgMtnR7p1X3F3nkbl619L0ZPlDkg6-Bh-YZKK3vkHzbsaoUNQltmGloMnqLHqAazvD9x1t9rUxXOQMhObTt8HLmc1F7jA9sgclmxzSl5zzzRZ-ru40wGEHEloheaybg?purpose=inline)
 
 **Purpose: Control which network connections are allowed or blocked.**
 
@@ -396,8 +392,6 @@ JWT, RBAC and backend authorization checks are relevant here.
 ---
 
 ## **Layer 8: Database Restricted Users**
-
-![Testing with Go and PostgreSQL: ephemeral DBs](https://images.openai.com/static-rsc-4/020dIPNvTO35mCwnGysHl1CUVe1zwuUkwAL_tmxIJ9dYdNivpz_64P9oMx1aTwegA3sWkwBBw2-WVTb70KPLaJczWI4_JHku4_fwNWSwLRG5biF8KvTaYWx2CGYHSv6nVRKRO45LO01enVXfFi4J9lauFUPN1IlBr7pp3HyB8ww?purpose=inline)
 
 *[Testing with Go and PostgreSQL | Michael Stapelberg](https://stapelberg.ch)*
 
