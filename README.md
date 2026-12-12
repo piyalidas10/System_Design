@@ -7,6 +7,8 @@
 6. System Design was HARD until I Learned these 30 Concepts : https://www.youtube.com/watch?v=s9Qh9fWeOAk
 7. System Design for Beginners : https://www.youtube.com/watch?v=lFeYU31TnQ8
 8. System Design Explained: APIs, Databases, Caching, CDNs, Load Balancing & Production Infra : https://www.youtube.com/watch?v=oYxTTirKY8M
+9. 
+Give Me 44 Minutes, I'll Make System Design Click Forever : https://www.youtube.com/watch?v=AhPWujejHCs
 
 ## System Design Concepts – Summary Table
 

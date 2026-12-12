@@ -24,6 +24,7 @@ Each file covers the threat model, implementation patterns, configuration exampl
 | 13 | **Compliance**     | PCI DSS, SOC 2, ISO 27001, RBI requirements as applicable    | [13-compliance.md](./13-compliance.md) |
 | 14 | **Checklist**      | Production checklist covering network, APIs, AI & DevSecOps   | [14-production-security-checklist.md](./14-production-security-checklist.md) |
 | 15 | **Security Layers**| Visual layer-by-layer request journey guide for freshers     | [Production-security-layers.md](./Production-security-layers.md) |
+| 16 | **Deployment**     | AWS VPC & Docker networking architecture guide               | [Production-deployment-architecture.md](./Production-deployment-architecture.md) |
 
 ---
 
