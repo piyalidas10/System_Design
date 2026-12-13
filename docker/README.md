@@ -1,3 +1,8 @@
+# Docker
+
+## Tutorials
+1. How Docker, Kubernetes, Redis, Kafka & Prometheus Fit Together in One Application : https://www.youtube.com/watch?v=h3St8AXYwCs
+
 ## 🐳 What is Docker (in simple words)?
 Ans. Docker lets you run applications inside containers.
 
