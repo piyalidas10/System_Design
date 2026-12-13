@@ -24,6 +24,8 @@ localStorage.getItem("token");
 
 - No permission prompt.
 - No warning in the console.
+- No automatic notification.
+- No special authorization required.
 - Nothing in your server logs.
 
 From the browser's point of view, that script belongs to your site, so it is allowed.

@@ -22,6 +22,43 @@ The three flags work together to solve the exact problem from the previous chapt
 
 Start with the strongest one, the flag that makes the token invisible to JavaScript.
 
+### 1. localStorage
+```
+localStorage.setItem('token', token);
+```
+
+- Persistent storage.
+- Survives browser refresh.
+- Vulnerable to token theft through XSS.
+
+### 2. sessionStorage
+```
+sessionStorage.setItem('token', token);
+```
+
+- Generally survives page refresh.
+- Cleared when the tab's page session ends.
+- Still accessible to JavaScript.
+- Does not solve the XSS token-theft problem.
+
+### 3. JavaScript Memory
+```
+let accessToken = null;
+
+accessToken = response.data.accessToken;
+```
+
+- Stored in a JavaScript variable.
+- Lost when the page reloads.
+- Not persisted to browser storage.
+- Still accessible to malicious JavaScript executing in the same page.
+
+### 4. HTTP-only Cookie
+A cookie configured with the HttpOnly flag cannot be read through JavaScript APIs such as document.cookie.
+
+The browser automatically manages and sends it according to its cookie rules.
+
+
 ## Diagram: the three options
 
 ```mermaid

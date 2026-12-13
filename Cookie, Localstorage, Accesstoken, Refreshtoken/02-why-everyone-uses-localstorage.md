@@ -14,6 +14,25 @@ When Emma logs in:
 4. You write one line: `localStorage.setItem("token", token)`.
 5. On every request, Axios reads it back and puts it in the `Authorization: Bearer <token>` header.
 
+**When Emma logs in, the authentication flow looks like this:**
+```
+React Application
+       |
+       | 1. Email + Password
+       v
+Express Authentication API
+       |
+       | 2. Validate credentials
+       | 3. Generate JWT
+       v
+React Application
+       |
+       | 4. Store JWT
+       v
+localStorage
+```
+
+
 ```js
 // after login
 localStorage.setItem("token", token);
@@ -34,6 +53,14 @@ axios.interceptors.request.use((config) => {
 ### The JWT idea (hotel key card)
 
 The server doesn't remember anything. **The token itself is the proof.** The front desk doesn't check who you are every time. Whoever holds the card gets into the room.
+
+JWT stands for JSON Web Token.
+
+Think of JWT as a hotel key card.
+- The hotel front desk issues a key card.
+- The key card provides access to a room.
+- Whoever holds the valid key card can enter.
+Similarly, whoever possesses a valid JWT can authenticate as the token's owner.
 
 > The real question isn't whether your token works. It's **who else can pick it up**.
 

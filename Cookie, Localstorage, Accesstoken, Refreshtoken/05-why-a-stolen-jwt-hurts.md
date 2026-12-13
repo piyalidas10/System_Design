@@ -8,6 +8,21 @@
 
 A JWT is **not stored by the server**. The server only checks the signature. That makes it fast and scalable, but it is also the problem.
 
+JWT authentication is often described as stateless authentication.
+
+The server verifies the JWT signature and its claims rather than looking up a session record on every request.
+
+**What happens when a JWT is stolen?**
+1. Emma logs in.
+2. Server generates a JWT.
+3. Emma's browser stores it in localStorage.
+4. Attacker steals the JWT.
+5. Attacker sends the JWT to the API.
+6. Server verifies its signature.
+7. Server accepts the request if the token is still valid.
+
+The server cannot automatically distinguish Emma's original token from the attacker's copied token.
+
 - When an attacker sends Emma's stolen token from their laptop, the server checks the signature, sees it is valid, and lets them in.
 - The server **cannot tell the difference** between Emma and someone holding Emma's key card.
 - The token keeps working **until it expires**. In many tutorials that is **7 or 30 days**.
@@ -19,6 +34,8 @@ In most apps, log out just **removes the token from `localStorage`**. That delet
 ### Changing the password doesn't help either
 
 Unless you built a way to reject old tokens, which most apps haven't.
+
+Changing the password does not automatically invalidate already-issued JWTs unless the application implements additional revocation or validation mechanisms.
 
 > The danger isn't that a script can do something while Emma's tab is open. It's that **the token can be carried away and used anywhere for days**.
 

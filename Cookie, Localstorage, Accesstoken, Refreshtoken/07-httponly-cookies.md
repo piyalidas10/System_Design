@@ -44,7 +44,7 @@ sequenceDiagram
     participant S as Express Server
 
     B->>S: POST /login
-    S-->>B: Set-Cookie: token=jwt; HttpOnly; Secure
+    S-->>B: Set-Cookie: token=jwt#59; HttpOnly#59; Secure
     Note over B: Cookie stored by the browser, not by JS
     JS->>B: document.cookie
     B-->>JS: token is NOT listed

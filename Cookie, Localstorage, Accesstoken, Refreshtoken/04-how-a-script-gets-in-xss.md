@@ -8,11 +8,52 @@
 
 The name for this is **Cross-Site Scripting (XSS)**: an attacker gets their JavaScript to run inside your website.
 
+### Example: Task Manager application
+Suppose users can add task descriptions using HTML or Markdown.
+
+A developer uses React's:
+```
+<div
+  dangerouslySetInnerHTML={{
+    __html: taskDescription
+  }}
+/>
+```
+
+An attacker saves malicious content that executes when another user opens the task.
+
+React normally protects against HTML injection when rendering text through JSX expressions.
+
+For example:
+```
+<div>{taskDescription}</div>
+```
+
 ### React helps, but not completely
 
 When you render text with curly braces, React **escapes** it. A task titled with a `<script>` tag just shows up as plain text.
 
 Real apps poke holes in that protection.
+
+### How XSS steals a JWT
+```
+Attacker injects malicious JavaScript
+             |
+             v
+Emma opens the affected page
+             |
+             v
+JavaScript executes in browser
+             |
+             v
+Reads localStorage token
+             |
+             v
+Sends token to attacker's server
+             |
+             v
+Attacker impersonates Emma
+```
 
 ### Path 1: unsafe HTML rendering
 
@@ -29,6 +70,8 @@ In **September 2025**, attackers hijacked popular npm packages such as **Chalk**
 > You didn't write a single bad line. You just ran `npm install`.
 
 Once a script like that runs, a token in `localStorage` is the **easiest prize on the page**.
+
+> Key takeaway: XSS can compromise authentication even when your own application code appears trustworthy.
 
 But why is a stolen JWT so much worse than a stolen session?
 
