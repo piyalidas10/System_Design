@@ -32,6 +32,11 @@ res.cookie("refreshToken", refreshToken, {
 
 Because the access token isn't sitting in storage, there is **no one-line way to grab it**.
 
+### Why split the tokens?
+The access token is short-lived, so exposure has a limited lifetime.
+
+The refresh token is more valuable and receives additional protection through HTTP-only cookies and server-side session management.
+
 ### Hotel analogy
 
 The **access card** opens your room for 15 minutes. The **master pass** stays locked at the front desk.

@@ -35,6 +35,21 @@ They are now on **two completely different domains**. To the browser, your API's
 **Option B: Vercel rewrites**
 
 Proxy `/api` to your backend so the browser thinks everything is **one origin**.
+configure a reverse proxy:
+```
+https://example.com
+       |
+       v
+     NGINX
+       |
+       +------------------+
+       |                  |
+       v                  v
+   Frontend            Backend
+   Angular             Express
+```
+
+The browser communicates through the same public site.
 
 ### Don't forget the server side
 
@@ -52,6 +67,31 @@ app.use(cors({ origin: "https://app.yourdomain.com", credentials: true }));
 ```js
 axios.defaults.withCredentials = true;
 ```
+
+### Backend CORS
+```
+app.use(cors({
+  origin: 'https://app.example.com',
+  credentials: true
+}));
+```
+
+Never use origin: '*' with credentialed CORS requests.
+
+Axios
+```
+axios.defaults.withCredentials = true;
+```
+
+Express behind reverse proxy
+```
+app.set('trust proxy', 1);
+```
+
+Configure this according to your actual proxy topology.
+
+This helps Express correctly recognize HTTPS requests behind a trusted proxy.
+
 
 ## Diagram: why cookies break after deployment
 

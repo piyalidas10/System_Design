@@ -16,13 +16,43 @@
 
 Modern browsers already treat cookies as **`Lax`** if you don't say otherwise.
 
+1. SameSite=Strict
+```
+sameSite: 'strict'
+```
+
+- Cookie is restricted to same-site contexts.
+- Provides strong cross-site request protection.
+- May affect authentication when users navigate to your application from external websites.
+
+2. SameSite=Lax
+```
+sameSite: 'lax'
+```
+
+- Allows cookies in same-site requests.
+- Also allows cookies in certain top-level cross-site navigations, such as normal link navigation using safe methods.
+- Blocks many cross-site background requests and form submissions.
+This is a common practical default.
+
+3. SameSite=None
+```
+sameSite: 'none',
+secure: true
+```
+
+- Allows cookies in cross-site contexts.
+- Requires Secure.
+- May be needed for cross-site application architectures.
+- Browser third-party-cookie restrictions may still block the cookie.
+
 ### The three flags together
 
-| Flag | Protects against |
-| ---- | ---------------- |
-| `HttpOnly` | **Theft** |
-| `Secure` | **Snooping** |
-| `SameSite` | **Forgery** |
+| Flag       | Protects against |
+| ---------- | ---------------- |
+| `HttpOnly` | **Theft** - Prevent JavaScript from reading the cookie.       |
+| `Secure`   | **Snooping** - Send cookie only over HTTPS.     |
+| `SameSite` | **Forgery** - Control cross-site cookie sending.    |
 
 Now we can build the setup that uses all of this. It starts by splitting one token into two.
 

@@ -12,6 +12,11 @@ When Emma logs in, instead of putting the token in the response body, the Expres
 - Your code can't read it, React can't read it, and the hijacked npm package can't read it.
 - If a script asks for `document.cookie`, this cookie simply isn't in the list.
 
+HTTP-only cookies help protect authentication tokens from being stolen through JavaScript.
+
+### How it works ?
+Instead of sending the token in the response body and storing it in localStorage, the Express server sets a cookie.
+
 ### How does the token reach the API?
 
 **The browser handles it.** Every time your app makes a request to your server, the browser attaches the cookie automatically. Your Express middleware reads it, verifies it, and carries on as before.
@@ -27,6 +32,51 @@ res.cookie("token", jwt, {
   sameSite: "lax",  // see Chapter 10
 });
 ```
+
+### Understanding the three important flags
+1. HttpOnly
+```
+httpOnly: true
+```
+
+Prevents JavaScript from reading the cookie through browser APIs.
+
+2. Secure
+```
+secure: true
+```
+
+The browser sends the cookie only over HTTPS connections.
+
+3. SameSite
+```
+sameSite: 'lax'
+```
+
+Controls when the browser sends cookies in cross-site contexts.
+
+### How the authentication request works
+```
+React Application
+       |
+       | Login request
+       v
+Express Authentication API
+       |
+       | Set HTTP-only cookie
+       v
+Browser Cookie Storage
+       |
+       | Automatically attaches cookie
+       v
+Express API
+       |
+       | Verify authentication
+       v
+Protected Resource
+```
+
+> **Important: React cannot directly read the HTTP-only cookie. The browser handles it automatically.**
 
 ### Hotel analogy
 

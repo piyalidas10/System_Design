@@ -14,11 +14,28 @@
    - Sends the **access token** in the response body.
 3. The React app stores the access token **in memory** (for example in an Auth context) and uses it for every API call.
 
+React stores access token in memory
+```
+let accessToken = response.data.accessToken;
+```
+
+API requests use the access token
+```
+axios.get('/api/tasks', {
+  headers: {
+    Authorization: `Bearer ${accessToken}`
+  }
+});
+```
+
 ### Page refresh
 
 Everything in memory is gone, including the access token. So when the app starts, **before it shows anything**:
 
-1. It makes one quiet call to the **refresh endpoint**.
+1. It makes one quiet call to the **refresh endpoint**. The refresh cookie remains available according to its expiry and browser cookie rules.
+```
+POST /api/auth/refresh
+```
 2. The browser attaches the refresh cookie automatically.
 3. The server checks it and replies with a **fresh access token**.
 4. Emma sees a loading spinner for a split second, then she is back in her tasks, logged in. She never typed her password again.

@@ -13,6 +13,16 @@ Every time Emma's refresh token is used, the server gives her a **brand new one*
 - The server keeps a record of refresh tokens in **MongoDB**, ideally **hashed**, just like passwords.
 - This brings a little state back, but **only for refreshes** (every ~15 minutes), not on every request.
 
+### Why maintain refresh tokens in a database?
+Unlike access-token validation, refresh-token validation needs server-side session state.
+
+For example, MongoDB or PostgreSQL can store:
+
+|User ID | Refresh Token Hash |	Status
+| ------ | ------------------ | ----------------- |
+| 101	 | Hash-A	          | Revoked
+| 101	 | Hash-B	          | Active
+
 ### Reuse detection
 
 1. An attacker somehow steals Emma's refresh token and uses it. The server issues a new one to the attacker and invalidates the old one.
@@ -27,6 +37,11 @@ When Emma clicks log out:
 - The server **deletes her refresh token from the database**.
 - The server **clears the cookie**.
 - Whatever copies exist anywhere are **dead within 15 minutes at most** (the access token lifetime).
+
+1. React calls the logout API.
+2. Server revokes the refresh session.
+3. Server clears the refresh cookie.
+4. React clears the access token from memory.
 
 The setup is solid. Then you deploy it, and login breaks.
 

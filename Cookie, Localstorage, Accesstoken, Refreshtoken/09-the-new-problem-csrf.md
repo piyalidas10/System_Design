@@ -8,6 +8,10 @@
 
 The browser attaches cookies **automatically**. That is the whole point, but it attaches them to **every request to your server, no matter which website started it**.
 
+CSRF stands for Cross-Site Request Forgery.
+
+It occurs when an attacker tricks a user's browser into making an unwanted request to a website where the user is already authenticated.
+
 ### Scenario
 
 1. Emma is logged into your task manager.
