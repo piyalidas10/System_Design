@@ -20,13 +20,18 @@ Your app doesn't have to be perfect. It just has to make **stealing Emma's login
 
 ## Final checklist
 
-- [ ] No long-lived token in `localStorage` or `sessionStorage`.
-- [ ] Refresh token in an `HttpOnly`, `Secure`, `SameSite` cookie, with a restricted `path`.
-- [ ] Access token short-lived (about 15 minutes) and held in memory.
-- [ ] Refresh token rotation with reuse detection; tokens hashed in the database.
-- [ ] Logout deletes the server-side refresh token and clears the cookie.
-- [ ] XSS prevention: sanitize HTML, update dependencies, add CSP (`helmet`).
-- [ ] Front end and API on the same site; CORS uses an exact origin with credentials; `trust proxy` set behind proxies.
+- [ ] Avoid storing long-lived authentication tokens in `localStorage`.
+- [ ] Use HTTP-only cookies for refresh tokens or server-side sessions.
+- [ ] Use `Secure` cookies over HTTPS.
+- [ ] Configure `SameSite` appropriately.
+- [ ] Keep access tokens short-lived.
+- [ ] Store access tokens in memory when using the two-token architecture.
+- [ ] Implement refresh-token rotation.
+- [ ] Revoke refresh sessions on logout.
+- [ ] Implement XSS prevention.
+- [ ] Implement CSRF protection.
+- [ ] Configure CORS correctly.
+- [ ] Deploy frontend and backend under the same site when possible.
 
 ## Diagram: the full recommended architecture
 

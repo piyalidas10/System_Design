@@ -4,6 +4,9 @@ This directory explains why storing JWTs in `localStorage` is risky, how XSS and
 
 **Running example:** Emma uses a Task Manager app (React + Express + MongoDB).
 
+
+Stop Storing JWTs in localStorage (Do This Instead) : https://www.youtube.com/watch?v=7Nn7q5G11jk
+
 ---
 
 ## Chapters
