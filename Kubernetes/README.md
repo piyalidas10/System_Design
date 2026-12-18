@@ -275,3 +275,68 @@ Even if Kubernetes scales your Banking API from 3 Pods to 20 Pods, the database 
 | Kubernetes Events   | Identify scheduling and resource issues |
 
 **Remember:** Scaling Kubernetes Pods does not automatically solve every bottleneck. You must identify which component is limiting the application first.
+
+
+## Sidecar Container in Kubernetes
+
+A Kubernetes sidecar container is a secondary container that runs alongside your main application container within the same Pod. It extends or enhances the primary application's functionality—such as handling logging, monitoring, networking, or security—without requiring you to modify the main application's code.
+
+### How It Works
+
+Because the main container and the sidecar live inside the same Pod, they share core resources:
+- **Shared Network.** Both containers share the same IP address and port space, allowing them to communicate directly over `localhost`.
+- **Shared Storage.** They can mount the same Kubernetes volumes (such as `emptyDir`) to read and write shared files.
+- **Independent Lifecycles (Native Sidecars).** Since Kubernetes v1.29 (and stable since v1.33), native sidecar containers are defined inside `spec.initContainers` with `restartPolicy: Always`. They start before the main app container, run concurrently throughout the Pod's life, restart independently if they crash, and do not block the Pod from terminating cleanly (which is especially useful for batch Jobs).
+
+### Common Use Cases
+
+- **Logging and Monitoring.** Forwarding logs written to a local file by a legacy app to a central aggregator (e.g., Fluent Bit).
+- **Service Mesh Proxies.** Intercepting incoming and outgoing network traffic to handle mTLS encryption, routing, and retries (e.g., Istio Envoy proxies).
+- **Configuration & Secret Syncing.** Fetching secrets or dynamic configs from external vaults and writing them to a shared volume for the main app to read.
+
+### Example Configuration (Native Sidecar)
+
+Full specification: [Sidecar Containers | Kubernetes](https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/)
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: myapp-pod
+spec:
+  initContainers:
+    - name: log-shipper-sidecar
+      image: busybox:1.36
+      restartPolicy: Always # Makes this init container a native sidecar
+      command: ['sh', '-c', 'tail -F /var/log/app/output.log']
+      volumeMounts:
+        - name: shared-logs
+          mountPath: /var/log/app
+  containers:
+    - name: main-app
+      image: busybox:1.36
+      command: ['sh', '-c', 'while true; do date >> /var/log/app/output.log; sleep 5; done']
+      volumeMounts:
+        - name: shared-logs
+          mountPath: /var/log/app
+  volumes:
+    - name: shared-logs
+      emptyDir: {}
+```
+
+## How many containers can a Pod hold?
+
+Kubernetes does not enforce a hard limit on the number of containers inside a single Pod. Technically, you can run dozens of containers in one Pod, though in practice, the count is constrained by node resources, cluster-wide scalability limits, and architectural best practices.
+
+### Practical & Cluster-Wide Constraints
+
+While a single Pod has no fixed container cap, you will eventually hit these boundaries:
+- **Node Resources (CPU & Memory).** Every container in a Pod runs on the exact same worker node. The combined resource requests of all containers in the Pod cannot exceed what a single node has available.
+- **Cluster-Wide Container Limit.** According to the official Kubernetes large cluster guidelines, a cluster is designed to support a maximum of 300,000 total containers (and 150,000 total Pods across 5,000 nodes).
+- **etcd Object Size.** Because a Pod's entire manifest is stored as a single object in etcd, adding hundreds of containers with large configurations can eventually hit the default 1.5 MB etcd request size limit.
+
+### Best Practices: How Many Should You Run?
+
+- **1 Container (Standard).** Most Pods run just a single container. This allows you to scale and restart services independently.
+- **2 to 4 Containers (Multi-Container Pattern).** Additional containers are typically reserved for tightly coupled helper processes—such as a main app paired with a logging sidecar, a service mesh proxy, and an init container.
+- **Avoid Overloading.** If two services do not strictly need to share `localhost` networking or local storage volumes, put them in separate Pods so Kubernetes can schedule and scale them independently.

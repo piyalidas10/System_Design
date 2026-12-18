@@ -33,7 +33,7 @@ NGINX becomes useful when you need more detailed control over HTTP traffic.
 | --------------------------- | ----------------------------- | ------------------------ |
 | HTTP routing                | Yes                           | Yes                      |
 | Load balancing              | Yes                           | Yes                      |
-| SSL termination            | Yes                           | Yes                      |
+| SSL termination             | Yes                           | Yes                      |
 | Complex URL rewrites        | Limited                       | Flexible                 |
 | Advanced response caching   | Not a general-purpose cache   | Yes                      |
 | Custom headers              | Supported through rules       | Flexible                 |
