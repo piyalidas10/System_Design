@@ -269,27 +269,27 @@ Isolate services using two dedicated Docker bridge networks:
 
 ```mermaid
 flowchart TD
-    User([User / Browser])
+    User["User / Browser"]
 
     subgraph EdgeGateway ["Public Edge Gateway"]
-        NGINX["NGINX Gateway (:80 / :443)\n- SSL Termination\n- Reverse Proxy & URL Routing\n- Rate Limiting\n- Compression & Buffering Control"]
+        NGINX["NGINX Gateway (:80 / :443)<br/>• SSL Termination<br/>• Reverse Proxy & URL Routing<br/>• Rate Limiting<br/>• Compression & Buffering Control"]
     end
 
     subgraph FrontendNet ["frontend-network (Bridge)"]
-        Angular["Angular Frontend (:4200)\n- Static build / Dev server"]
+        Angular["Angular Frontend (:4200)<br/>• Static build / Dev server"]
     end
 
     subgraph BackendNet ["backend-network (Bridge / Isolated)"]
-        NodeJS["Node.js Backend API (:3000)\n- JWT, CSRF & RBAC\n- Query Orchestration & Validation"]
-        Postgres[("PostgreSQL Database (:5432)\n- Restricted DB User\n- Audit Logging")]
-        Ollama["Ollama LLM (:11434)\n- Phi-3 Mini (Text-to-SQL)"]
+        NodeJS["Node.js Backend API (:3000)<br/>• JWT, CSRF & RBAC<br/>• Query Orchestration & Validation"]
+        Postgres[("PostgreSQL Database (:5432)<br/>• Restricted DB User<br/>• Audit Logging")]
+        Ollama["Ollama LLM (:11434)<br/>• Phi-3 Mini (Text-to-SQL)"]
     end
 
-    User -->|HTTP :80 / HTTPS :443| NGINX
-    NGINX -->|/ (Frontend Requests)| Angular
-    NGINX -->|/api/* (API & Stream)| NodeJS
-    NodeJS -->|SQL Queries| Postgres
-    NodeJS -->|Prompt / Token Stream| Ollama
+    User -->|"HTTP :80 / HTTPS :443"| NGINX
+    NGINX -->|"Frontend Requests (/)"| Angular
+    NGINX -->|"API & Stream (/api/*)"| NodeJS
+    NodeJS -->|"SQL Queries"| Postgres
+    NodeJS -->|"Prompt / Token Stream"| Ollama
 ```
 
 ---
