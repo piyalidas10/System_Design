@@ -1,5 +1,7 @@
 # NGINX Rate Limiting Behind AWS ALB – Real-Life Banking Application Example
 
+<img src="./imgs/NGINX Rate Limiting Behind AWS ALB.png" />
+
 Let's understand this through a real-world banking application, using the architecture you have been learning:
 
 **Angular + NGINX + Node.js + PostgreSQL + AWS Application Load Balancer (ALB).**
