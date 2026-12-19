@@ -275,45 +275,27 @@ Isolate services using two dedicated Docker bridge networks:
 flowchart TD
     User["👤 User / Browser (External Client)"]
 
-    subgraph EdgeGateway ["🌐 Public Edge Gateway (Published Host Ports :80 / :443 — Single Public Entry Point)"]
-        NGINX["<b>NGINX High-Performance Edge Reverse Proxy & Traffic Gateway (:80 / :443)</b><br/>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━<br/>🔒 <b>SSL/TLS Termination:</b> Centralized TLS Decryption & HTTPS Enforcement &nbsp;&nbsp;|&nbsp;&nbsp; 🔀 <b>URL Path Routing:</b> SPA Frontend (/), REST API & AI Stream (/api/*)<br/>🛡️ <b>Traffic Protection:</b> IP Leaky Bucket Rate Limiting & Observability Logs &nbsp;&nbsp;|&nbsp;&nbsp; ⚡ <b>AI Stream Optimization:</b> Gzip Compression & Buffer Bypass (proxy_buffering off)"]
+    subgraph EdgeGateway ["Public Edge Gateway (Published Ports :80 / :443)"]
+        NGINX["<b>NGINX High-Performance Gateway (:80 / :443)</b><br/>• SSL/TLS Termination & HTTPS Enforcement<br/>• URL Path-Based Routing (/ and /api/*)<br/>• Granular IP Rate Limiting & Access Logging<br/>• Gzip Compression & SSE Buffering Control (proxy_buffering off)"]
     end
 
     User -->|"HTTP :80 / HTTPS :443"| NGINX
 
-    subgraph Networks ["🔒 Isolated Multi-Tier Docker Networks (Full Architecture Width)"]
-        direction LR
+    subgraph FrontendNet ["frontend-network (Bridge)"]
+        Angular["<b>Angular Frontend (:4200)</b><br/>• Production Static Build (/dist)<br/>• Dev Server Proxy<br/><i>(Cannot access DB or LLM)</i>"]
+    end
 
-        subgraph FrontendNet ["🌐 frontend-network (Bridge)"]
-            direction TB
-            Angular["<b>Angular Single Page Application (:4200)</b><br/>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━<br/>• Production Static Build Serving (/dist)<br/>• Local Development Server Live Proxy<br/>• Client-Side State & Token Storage<br/>• <i>Isolated from DB and LLM Services</i>"]
-        end
+    subgraph BackendNet ["backend-network (Bridge / Isolated)"]
+        NodeJS["<b>Node.js API & Orchestrator (:3000)</b><br/>• JWT Verification & CSRF Validation<br/>• Role-Based Access Control (RBAC)<br/>• AST Query Validation & Stream Controller"]
+        Postgres[("<b>PostgreSQL (:5432)</b><br/>• Restricted DB User<br/>• Audit & Query Logging<br/><i>(Unpublished Host Port)</i>")]
+        Ollama["<b>Ollama LLM (:11434)</b><br/>• Phi-3 Mini Model<br/>• SSE Token Streaming<br/><i>(Zero Host Exposure)</i>"]
 
-        subgraph BackendNet ["🔐 backend-network (Bridge / Internal Isolated Network)"]
-            direction LR
-
-            subgraph NodeTier ["Application & Logic Tier"]
-                direction TB
-                NodeJS["<b>Node.js API & Orchestrator (:3000)</b><br/>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━<br/>• JWT Verification & CSRF Validation<br/>• Role-Based Access Control (RBAC)<br/>• Input Sanitization & AST Validation<br/>• Prompt Engineering & Stream Controller"]
-            end
-
-            subgraph DBTier ["Persistence Tier"]
-                direction TB
-                Postgres[("<b>PostgreSQL Database (:5432)</b><br/>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━<br/>• Strict Connection Pool Limits<br/>• Least-Privilege Read/Write User<br/>• Full SQL Query & Access Audit Logs<br/>• <i>Unpublished Host Port</i>")]
-            end
-
-            subgraph AITier ["Local AI & LLM Tier"]
-                direction TB
-                Ollama["<b>Ollama Inference Engine (:11434)</b><br/>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━<br/>• Phi-3 Mini GGUF Model<br/>• Server-Sent Events Token Streaming<br/>• Private Inference (16GB RAM Optimized)<br/>• <i>Zero External Host Exposure</i>")]
-            end
-
-            NodeJS -->|"1. Parameterized SQL"| Postgres
-            NodeJS -->|"2. Text-to-SQL Prompt / Stream"| Ollama
-        end
+        NodeJS -->|"1. Parameterized SQL"| Postgres
+        NodeJS -->|"2. Prompt / Stream"| Ollama
     end
 
     NGINX -->|"Frontend Routes (/)"| Angular
-    NGINX -->|"API & AI Stream Routes (/api/*)"| NodeJS
+    NGINX -->|"API & Stream Routes (/api/*)"| NodeJS
 ```
 
 #### Docker Compose Network Configuration
