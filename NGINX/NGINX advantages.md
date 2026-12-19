@@ -265,10 +265,13 @@ Isolate services using two dedicated Docker bridge networks:
 - **`frontend-network`**: Connects NGINX and Angular.
 - **`backend-network`**: Connects NGINX, Node.js, PostgreSQL, and Ollama.
 
-**Isolation Benefit:** NGINX is attached to both networks to route requests. Angular is strictly isolated on the `frontend-network`, ensuring the frontend container cannot directly reach PostgreSQL or Ollama even if compromised.
+**Core Networking Rules & Isolation Benefits:**
+1. **NGINX connects to both Docker networks:** This allows NGINX to act as the single entry bridge, routing `/` traffic to Angular and `/api/*` traffic to Node.js.
+2. **Node.js connects only to `backend-network`:** Node.js is kept off `frontend-network` so frontend containers cannot bypass NGINX.
+3. **Strict service isolation:** Angular on `frontend-network` cannot reach PostgreSQL (`:5432`) or Ollama (`:11434`) even if the frontend container is compromised.
+4. **No published host ports for databases/models:** PostgreSQL and Ollama use `expose` within `backend-network` rather than publishing (`ports:`) to the host, preventing external access.
 
 ```mermaid
-
 flowchart TD
     User["User / Browser"]
 
@@ -293,12 +296,10 @@ flowchart TD
     NodeJS -->|"Prompt / Token Stream"| Ollama
 ```
 
+#### Docker Compose Network Configuration
+This is how you implement the multi-tier network separation:
 
-
-
-Docker Compose network configuration
-This is how you implement the network separation:
-```
+```yaml
 services:
   nginx:
     image: nginx:1.28-alpine
