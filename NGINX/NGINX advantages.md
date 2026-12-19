@@ -240,31 +240,95 @@ Comparison when migrating to cloud environments (e.g., AWS):
 
 ---
 
-## 5. Recommended Architecture
+## 5. Recommended Architecture & Enterprise Best Practices
+
+Your architecture is fundamentally sound. Here are **four key refinements** to make it technically precise and aligned with enterprise production standards.
+
+### 1. Important Corrections & Clarifications
+
+| Area | Recommended Clarification |
+| :--- | :--- |
+| **Angular → NGINX** | NGINX serves Angular static production build files (`/dist`), or proxies to the Angular development server (`:4200`) during local development. |
+| **NGINX → Node.js** | Route `/api/*` and streaming endpoints directly to Node.js backend (`:3000`). |
+| **Node.js → PostgreSQL** | Only Node.js has network access to PostgreSQL (`:5432`). Database ports are never exposed to the host or frontend. |
+| **Node.js → Ollama** | Only Node.js communicates with Ollama (`:11434`). AI inference endpoints are strictly private. |
+| **Docker Networks** | Use separate **frontend-facing** and **backend-facing** networks for robust multi-tier network segmentation and isolation. |
+| **SSL Termination** | Terminate HTTPS at NGINX in production. Plain HTTP is acceptable for local development. |
+
+> **Key Networking Concept:** Even if Angular and Node.js share an internal Docker network, the browser cannot directly access their container ports unless those ports are explicitly published (`ports: - "3000:3000"`) in Docker Compose. Always keep internal service ports unpublished.
+
+---
+
+### 2. Improved Multi-Tier Docker Network Architecture
+
+Isolate services using two dedicated Docker bridge networks:
+- **`frontend-network`**: Connects NGINX and Angular.
+- **`backend-network`**: Connects NGINX, Node.js, PostgreSQL, and Ollama.
+
+**Isolation Benefit:** NGINX is attached to both networks to route requests. Angular is strictly isolated on the `frontend-network`, ensuring the frontend container cannot directly reach PostgreSQL or Ollama even if compromised.
 
 ```mermaid
 flowchart TD
     User([User / Browser])
-    
-    subgraph Gateway ["Edge / Public Gateway"]
-        NGINX["NGINX Gateway (:80 / :443)\n- SSL Termination\n- Reverse Proxy & Routing\n- Rate Limiting\n- Compression & Logging\n- Streaming Buffering Control"]
+
+    subgraph EdgeGateway ["Public Edge Gateway"]
+        NGINX["NGINX Gateway (:80 / :443)\n- SSL Termination\n- Reverse Proxy & URL Routing\n- Rate Limiting\n- Compression & Buffering Control"]
     end
 
-    subgraph InternalServices ["Internal Docker Network (Isolated)"]
-        Angular["Angular Frontend (:4200)"]
-        NodeJS["Node.js Backend API (:3000)\n- JWT & CSRF\n- RBAC & Validation\n- Query Orchestration"]
-        Postgres[("PostgreSQL Database (:5432)")]
-        Ollama["Ollama LLM (:11434)\n- Phi-3 Mini\n- Text-to-SQL Inference"]
+    subgraph FrontendNet ["frontend-network (Bridge)"]
+        Angular["Angular Frontend (:4200)\n- Static build / Dev server"]
     end
 
-    User -->|HTTPS :443| NGINX
-    NGINX -->|/| Angular
-    NGINX -->|/api/*| NodeJS
+    subgraph BackendNet ["backend-network (Bridge / Isolated)"]
+        NodeJS["Node.js Backend API (:3000)\n- JWT, CSRF & RBAC\n- Query Orchestration & Validation"]
+        Postgres[("PostgreSQL Database (:5432)\n- Restricted DB User\n- Audit Logging")]
+        Ollama["Ollama LLM (:11434)\n- Phi-3 Mini (Text-to-SQL)"]
+    end
+
+    User -->|HTTP :80 / HTTPS :443| NGINX
+    NGINX -->|/ (Frontend Requests)| Angular
+    NGINX -->|/api/* (API & Stream)| NodeJS
     NodeJS -->|SQL Queries| Postgres
     NodeJS -->|Prompt / Token Stream| Ollama
 ```
 
-### Key Takeaways:
-1. **Single Entry Point:** Only NGINX is exposed to the outside world; internal services communicate strictly over private Docker networks.
-2. **Local vs Cloud Parity:** Keeping NGINX in local Docker Compose builds practical mastery over traffic management, rate limiting, and application-level routing.
-3. **Defense in Depth:** NGINX is not a Web Application Firewall (WAF). Continue enforcing strict authentication, authorization, input validation, parameterized queries, and SQL security within Node.js.
+---
+
+### 3. Production Security Recommendations
+
+Implement layered defense-in-depth across each component:
+
+- **NGINX:**
+  - Set request size limits (`client_max_body_size 10M;`).
+  - Add security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Content-Security-Policy`).
+  - Configure rate limiting zones for authentication and AI query routes.
+  - Terminate TLS/HTTPS with modern cipher suites.
+- **Node.js:**
+  - Implement JWT verification and CSRF token validation.
+  - Enforce Role-Based Access Control (RBAC).
+  - Use parameterized SQL queries / ORM to prevent SQL injection.
+  - Connect with least-privilege / read-only database credentials where applicable.
+- **PostgreSQL:**
+  - Keep inside the isolated `backend-network` (no public host port binding).
+  - Configure restricted database users and connection pool limits.
+  - Enable query and access audit logging.
+- **Ollama:**
+  - Keep completely private without external exposure.
+  - Restrict access strictly to the Node.js backend.
+- **Docker Compose:**
+  - Avoid publishing (`ports:`) internal services (`3000`, `5432`, `11434`). Only expose NGINX (`80:80`, `443:443`).
+
+---
+
+### 4. Final Verdict & Separation of Concerns
+
+**Architecture Approved for Enterprise Learning and Deployment.**
+
+This design provides a solid enterprise foundation. Keep these distinct separation of concerns in mind as you scale from local Docker Compose to cloud platforms (e.g., AWS ECS, EKS, or Kubernetes):
+
+| Component | Core Responsibility |
+| :--- | :--- |
+| **NGINX** | Controls incoming HTTP/HTTPS traffic, routing, rate limiting, and edge caching. |
+| **Node.js** | Enforces application security, business logic, auth/RBAC, and query orchestration. |
+| **PostgreSQL** | Manages relational data persistence, transactions, and relational integrity. |
+| **Ollama** | Executes local LLM inference and streaming token generation. |
