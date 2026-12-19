@@ -1,8 +1,16 @@
 # NGINX Rate Limiting Behind a Load Balancer (X-Forwarded-For and Real IP)
 
+Have you ever enabled rate limiting (`limit_req_zone`) on NGINX behind an AWS Application Load Balancer or Cloudflare, only for the entire site to go down with `429 Too Many Requests`?
+
 When your application runs behind a load balancer or Cloudflare, NGINX rate limiting can break unless NGINX is told how to find the real client IP.
 
 Architecture used in this note: Angular + Node.js + NGINX + AWS ALB.
+
+## What went wrong?
+
+- By default, NGINX reads `$remote_addr` as the client IP.
+- When traffic passes through an AWS ALB or WAF, `$remote_addr` becomes the private IP of the load balancer (e.g., `10.0.1.45`).
+- Your rate limiter sees thousands of requests coming from **one IP** (your ALB) and blocks the load balancer entirely, dropping all legitimate traffic.
 
 ## 1. What is the problem?
 
