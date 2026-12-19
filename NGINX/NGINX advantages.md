@@ -268,29 +268,89 @@ Isolate services using two dedicated Docker bridge networks:
 **Isolation Benefit:** NGINX is attached to both networks to route requests. Angular is strictly isolated on the `frontend-network`, ensuring the frontend container cannot directly reach PostgreSQL or Ollama even if compromised.
 
 ```mermaid
+
 flowchart TD
     User["User / Browser"]
 
     subgraph EdgeGateway ["Public Edge Gateway"]
-        NGINX["NGINX Gateway (:80 / :443)<br/>• SSL Termination<br/>• Reverse Proxy & URL Routing<br/>• Rate Limiting<br/>• Compression & Buffering Control"]
+        NGINX["NGINX Gateway :80 / :443<br/>SSL Termination<br/>Reverse Proxy & Routing<br/>Rate Limiting<br/>Compression & Streaming Control"]
     end
 
-    subgraph FrontendNet ["frontend-network (Bridge)"]
-        Angular["Angular Frontend (:4200)<br/>• Static build / Dev server"]
+    subgraph FrontendNet ["frontend-network : Bridge"]
+        Angular["Angular Frontend :4200<br/>Static Build / Dev Server"]
     end
 
-    subgraph BackendNet ["backend-network (Bridge / Isolated)"]
-        NodeJS["Node.js Backend API (:3000)<br/>• JWT, CSRF & RBAC<br/>• Query Orchestration & Validation"]
-        Postgres[("PostgreSQL Database (:5432)<br/>• Restricted DB User<br/>• Audit Logging")]
-        Ollama["Ollama LLM (:11434)<br/>• Phi-3 Mini (Text-to-SQL)"]
+    subgraph BackendNet ["backend-network : Bridge / Isolated"]
+        NodeJS["Node.js API :3000<br/>JWT / CSRF / RBAC<br/>Query Orchestration"]
+        Postgres[("PostgreSQL :5432<br/>Restricted DB User<br/>Audit Logging")]
+        Ollama["Ollama :11434<br/>Phi-3 Mini"]
     end
 
     User -->|"HTTP :80 / HTTPS :443"| NGINX
-    NGINX -->|"Frontend Requests (/)"| Angular
-    NGINX -->|"API & Stream (/api/*)"| NodeJS
-    NodeJS -->|"SQL Queries"| Postgres
+    NGINX -->|"/"| Angular
+    NGINX -->|"/api/*"| NodeJS
+    NodeJS -->|"SQL"| Postgres
     NodeJS -->|"Prompt / Token Stream"| Ollama
 ```
+
+
+
+
+Docker Compose network configuration
+This is how you implement the network separation:
+```
+services:
+  nginx:
+    image: nginx:1.28-alpine
+    ports:
+      - "80:80"
+    networks:
+      - frontend-network
+      - backend-network
+
+  frontend:
+    build: ./frontend
+    expose:
+      - "4200"
+    networks:
+      - frontend-network
+
+  backend:
+    build: ./backend
+    expose:
+      - "3000"
+    networks:
+      - backend-network
+
+  postgres:
+    image: postgres:17-alpine
+    expose:
+      - "5432"
+    networks:
+      - backend-network
+
+  ollama:
+    image: ollama/ollama
+    expose:
+      - "11434"
+    networks:
+      - backend-network
+
+networks:
+  frontend-network:
+    driver: bridge
+
+  backend-network:
+    driver: bridge
+    internal: true
+```
+
+> **Note:** internal: true restricts external connectivity for the backend network. If Ollama needs to download models, arrange model downloads through a controlled setup before relying on this isolated network.
+
+Also, expose documents container ports; it does not publish them to the host.
+
+> **Final takeaway:** NGINX is your only public entry point, and the two-network design prevents Angular from directly reaching PostgreSQL or Ollama. This is a solid networking foundation for your enterprise Text-to-SQL project.
+
 
 ---
 
