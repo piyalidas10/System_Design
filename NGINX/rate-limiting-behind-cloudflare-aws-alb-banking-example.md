@@ -1,5 +1,7 @@
 # NGINX Rate Limiting Behind Cloudflare + AWS ALB – Real-Life Banking Application Example
 
+<img src="./imgs/NGINX Rate Limiting Behind Cloudflare and AWS ALB.png" />
+
 Let's take the same banking application, but now introduce **Cloudflare before AWS Application Load Balancer (ALB)**.
 
 This is a standard multi-layer enterprise production architecture:
