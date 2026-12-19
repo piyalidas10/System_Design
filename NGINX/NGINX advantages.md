@@ -273,27 +273,47 @@ Isolate services using two dedicated Docker bridge networks:
 
 ```mermaid
 flowchart TD
-    User["User / Browser"]
+    User["👤 User / Browser (External Client)"]
 
-    subgraph EdgeGateway ["Public Edge Gateway"]
-        NGINX["NGINX Gateway :80 / :443<br/>SSL Termination<br/>Reverse Proxy & Routing<br/>Rate Limiting<br/>Compression & Streaming Control"]
-    end
-
-    subgraph FrontendNet ["frontend-network : Bridge"]
-        Angular["Angular Frontend :4200<br/>Static Build / Dev Server"]
-    end
-
-    subgraph BackendNet ["backend-network : Bridge / Isolated"]
-        NodeJS["Node.js API :3000<br/>JWT / CSRF / RBAC<br/>Query Orchestration"]
-        Postgres[("PostgreSQL :5432<br/>Restricted DB User<br/>Audit Logging")]
-        Ollama["Ollama :11434<br/>Phi-3 Mini"]
+    subgraph EdgeGateway ["🌐 Public Edge Gateway (Published Host Ports :80 / :443 — Single Public Entry Point)"]
+        NGINX["<b>NGINX High-Performance Edge Reverse Proxy & Traffic Gateway (:80 / :443)</b><br/>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━<br/>🔒 <b>SSL/TLS Termination:</b> Centralized TLS Decryption & HTTPS Enforcement &nbsp;&nbsp;|&nbsp;&nbsp; 🔀 <b>URL Path Routing:</b> SPA Frontend (/), REST API & AI Stream (/api/*)<br/>🛡️ <b>Traffic Protection:</b> IP Leaky Bucket Rate Limiting & Observability Logs &nbsp;&nbsp;|&nbsp;&nbsp; ⚡ <b>AI Stream Optimization:</b> Gzip Compression & Buffer Bypass (proxy_buffering off)"]
     end
 
     User -->|"HTTP :80 / HTTPS :443"| NGINX
-    NGINX -->|"/"| Angular
-    NGINX -->|"/api/*"| NodeJS
-    NodeJS -->|"SQL"| Postgres
-    NodeJS -->|"Prompt / Token Stream"| Ollama
+
+    subgraph Networks ["🔒 Isolated Multi-Tier Docker Networks (Full Architecture Width)"]
+        direction LR
+
+        subgraph FrontendNet ["🌐 frontend-network (Bridge)"]
+            direction TB
+            Angular["<b>Angular Single Page Application (:4200)</b><br/>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━<br/>• Production Static Build Serving (/dist)<br/>• Local Development Server Live Proxy<br/>• Client-Side State & Token Storage<br/>• <i>Isolated from DB and LLM Services</i>"]
+        end
+
+        subgraph BackendNet ["🔐 backend-network (Bridge / Internal Isolated Network)"]
+            direction LR
+
+            subgraph NodeTier ["Application & Logic Tier"]
+                direction TB
+                NodeJS["<b>Node.js API & Orchestrator (:3000)</b><br/>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━<br/>• JWT Verification & CSRF Validation<br/>• Role-Based Access Control (RBAC)<br/>• Input Sanitization & AST Validation<br/>• Prompt Engineering & Stream Controller"]
+            end
+
+            subgraph DBTier ["Persistence Tier"]
+                direction TB
+                Postgres[("<b>PostgreSQL Database (:5432)</b><br/>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━<br/>• Strict Connection Pool Limits<br/>• Least-Privilege Read/Write User<br/>• Full SQL Query & Access Audit Logs<br/>• <i>Unpublished Host Port</i>")]
+            end
+
+            subgraph AITier ["Local AI & LLM Tier"]
+                direction TB
+                Ollama["<b>Ollama Inference Engine (:11434)</b><br/>━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━<br/>• Phi-3 Mini GGUF Model<br/>• Server-Sent Events Token Streaming<br/>• Private Inference (16GB RAM Optimized)<br/>• <i>Zero External Host Exposure</i>")]
+            end
+
+            NodeJS -->|"1. Parameterized SQL"| Postgres
+            NodeJS -->|"2. Text-to-SQL Prompt / Stream"| Ollama
+        end
+    end
+
+    NGINX -->|"Frontend Routes (/)"| Angular
+    NGINX -->|"API & AI Stream Routes (/api/*)"| NodeJS
 ```
 
 #### Docker Compose Network Configuration
