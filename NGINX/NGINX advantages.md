@@ -129,9 +129,10 @@ location /api/chat/stream {
 
     proxy_http_version 1.1;
 
-    # Disable buffering and caching for real-time token delivery
+    # Prevents NGINX from holding chunks in memory/disk buffers
     proxy_buffering off;
     proxy_cache off;
+    chunked_transfer_encoding on;
 
     # Extended timeouts for long-running LLM generation
     proxy_read_timeout 300s;
@@ -142,6 +143,8 @@ location /api/chat/stream {
 #### Detailed Breakdown & Explanation
 
 This explanation and configuration describe how to display an AI's response word-by-word in real time (just like ChatGPT) instead of making the user stare at a loading spinner until the entire answer is finished.
+
+<img src="../imgs/Enterprise AI Token Streaming Infographic.png" />
 
 #### 1. The Concept: Token Streaming (SSE)
 Normally, when a web app asks an AI a question, it waits for the AI to write the whole answer, sends it back in one big chunk, and then displays it. For long answers, this can take 10–30 seconds, making the app feel slow or frozen.
@@ -166,7 +169,24 @@ The provided code snippet fixes NGINX so it acts like an open pipe rather than a
 - `proxy_pass http://backend:3000;`: Forwards the request to your Node.js server running on port 3000.
 - `proxy_http_version 1.1;`: Uses HTTP/1.1, which handles persistent, open connections much better than older HTTP versions.
 - `proxy_buffering off;` & `proxy_cache off;`: The most important lines. Tells NGINX not to save, cache, or hold onto any data. As soon as Node.js spits out a token, NGINX pushes it immediately to Angular.
+- `chunked_transfer_encoding on;`: Ensures HTTP chunked transfer framing is passed transparently.
 - `proxy_read_timeout 300s;` & `proxy_send_timeout 300s;`: By default, NGINX cuts off connections if a server takes longer than 60 seconds to finish. Because AI models can take a long time to generate very long answers, this extends the timeout to 300 seconds (5 minutes) so NGINX doesn't prematurely disconnect the user.
+
+#### 5. Disabling Buffering at Both Layers (NGINX & Node.js)
+To prevent NGINX from holding the response in its buffer, disable buffering **both in your NGINX configuration and via an HTTP response header from your Node.js backend**:
+
+1. **In NGINX (`nginx.conf`):** Use `proxy_buffering off;` inside the streaming location block.
+2. **In Node.js (Response Header):** Send the `X-Accel-Buffering: no` header:
+   ```javascript
+   res.setHeader('Content-Type', 'text/event-stream');
+   res.setHeader('Cache-Control', 'no-cache');
+   res.setHeader('Connection', 'keep-alive');
+   res.setHeader('X-Accel-Buffering', 'no'); // Explicitly disables NGINX proxy buffering
+   ```
+
+**Why Both Matter:**
+- `proxy_buffering off;` turns off NGINX's default behavior of accumulating upstream data into memory/disk buffers.
+- `X-Accel-Buffering: no` acts as a **failsafe override** in case a higher-level NGINX block (like `http` or `server`) has buffering enforced.
 
 ---
 
