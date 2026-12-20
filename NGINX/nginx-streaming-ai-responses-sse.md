@@ -595,6 +595,46 @@ This is exactly the architecture you can implement in your local Docker-based En
 | **Authentication & RBAC** | Ensures only authorized banking analysts/roles can execute AI queries. | Node.js JWT & middleware |
 | **Heartbeat / Keepalive** | Keeps idle long-lived SSE connections from being dropped by intermediate firewalls/gateways. | Periodic SSE comments (`:\n\n`) |
 
+<img src="./imgs/Enterprise AI Streaming Best Practices Infographic.png" />
+
+### **Recommended request flow**
+
+```
+Angular
+   |
+   | POST /api/chat/stream
+   | Authorization: Bearer <JWT>
+   | Body: { "prompt": "..." }
+   ▼
+NGINX
+   |
+   | X-Accel-Buffering: no
+   | proxy_buffering off
+   ▼
+Node.js / Express
+   |
+   ├── JWT Authentication & RBAC
+   ├── Validate Ollama HTTP response
+   ├── Parse NDJSON stream boundaries
+   ├── Convert NDJSON → SSE
+   ├── Handle client disconnects
+   └── Send heartbeat events
+   |
+   ▼
+Ollama (Phi-3 Mini)
+   |
+   | Progressive token generation
+   ▼
+Node.js → NGINX → Angular
+   |
+   ▼
+Progressive AI response in UI
+```
+
+**Important implementation note:** For disconnect handling, listen to the response's `close` event and check `res.writableEnded` before aborting generation; don't blindly treat every incoming request's `close` event as a client disconnect.
+
+This table is suitable for a Medium tutorial under the heading **"Production-Ready Considerations for AI Token Streaming."**
+
 ---
 
 # 9. Technical Accuracy Assessment & Review
