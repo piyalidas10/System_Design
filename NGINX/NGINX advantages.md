@@ -139,6 +139,35 @@ location /api/chat/stream {
 }
 ```
 
+#### Detailed Breakdown & Explanation
+
+This explanation and configuration describe how to display an AI's response word-by-word in real time (just like ChatGPT) instead of making the user stare at a loading spinner until the entire answer is finished.
+
+#### 1. The Concept: Token Streaming (SSE)
+Normally, when a web app asks an AI a question, it waits for the AI to write the whole answer, sends it back in one big chunk, and then displays it. For long answers, this can take 10–30 seconds, making the app feel slow or frozen.
+- **Token Streaming:** Instead of waiting, Ollama sends each piece of a word ("token") the exact millisecond it generates it.
+- **Server-Sent Events (SSE):** This is the web technology that keeps a one-way connection open so the server can continuously push those tokens to the browser as they arrive.
+
+#### 2. The Architecture Flow
+The diagram shows the path your data takes:
+1. **Angular (UI):** The user types a prompt in the browser.
+2. **NGINX:** Acts as a reverse proxy (the traffic cop) sitting in front of your backend.
+3. **Node.js:** Your backend API receives the prompt and forwards it to the AI.
+4. **Ollama (Phi-3 Mini):** The local AI model generates the answer piece by piece (`Token 1`, `Token 2`, `Token 3`) and sends them straight back up the chain to Angular, which prints them on screen immediately.
+
+#### 3. Why NGINX Breaks Streaming by Default
+By default, NGINX tries to optimize performance by "buffering." When Node.js sends `Token 1`, NGINX says, *"I'll hold onto this and wait until Node.js finishes sending the whole message before I pass it to Angular."*
+
+If NGINX buffers the response, your real-time typing effect is ruined—the user sees nothing until the very end.
+
+#### 4. What the NGINX Configuration Does
+The provided code snippet fixes NGINX so it acts like an open pipe rather than a holding tank:
+- `location /api/chat/stream`: Applies these special rules only to your streaming chat endpoint.
+- `proxy_pass http://backend:3000;`: Forwards the request to your Node.js server running on port 3000.
+- `proxy_http_version 1.1;`: Uses HTTP/1.1, which handles persistent, open connections much better than older HTTP versions.
+- `proxy_buffering off;` & `proxy_cache off;`: The most important lines. Tells NGINX not to save, cache, or hold onto any data. As soon as Node.js spits out a token, NGINX pushes it immediately to Angular.
+- `proxy_read_timeout 300s;` & `proxy_send_timeout 300s;`: By default, NGINX cuts off connections if a server takes longer than 60 seconds to finish. Because AI models can take a long time to generate very long answers, this extends the timeout to 300 seconds (5 minutes) so NGINX doesn't prematurely disconnect the user.
+
 ---
 
 ### 9. WebSocket Support
