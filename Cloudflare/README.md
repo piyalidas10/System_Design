@@ -362,3 +362,80 @@ If you put Cloudflare in front of AWS ALB, don't leave your ALB freely accessibl
 Restrict origin access appropriately, for example through Cloudflare IP allowlisting, authenticated origin connections such as Authenticated Origin Pulls, or another supported origin-authentication design. Otherwise, an attacker could bypass Cloudflare and directly target your AWS ALB.
 
 **The biggest lesson:** Security should be layered, but it should also be correctly configured. Three poorly configured security layers do not automatically provide better protection than one properly configured layer.
+
+---
+
+# How widely are Cloudflare and AWS ALB + AWS WAF used?
+
+There is no reliable public figure that says exactly how many applications use Cloudflare versus AWS Application Load Balancer (ALB) + AWS WAF.
+
+However, both architectures are widely used in production, and they serve slightly different needs. They are **not mutually exclusive**: an enterprise application can use Cloudflare and AWS ALB + AWS WAF together.
+
+## 1. How widely is Cloudflare used?
+
+According to W3Techs (24 December 2026):
+
+| Metric                 | Share | Meaning                                                                      |
+| ---------------------- | ----- | ---------------------------------------------------------------------------- |
+| All websites           | 31.3% | Use Cloudflare as a reverse proxy                                            |
+| Known reverse proxies  | 87.1% | Use Cloudflare among websites with an identified reverse proxy               |
+
+Source: [W3Techs Cloudflare usage statistics](https://w3techs.com/technologies/details/cn-cloudflare).
+
+> These are website adoption estimates, not application counts.
+
+## 2. How widely are AWS ALB + AWS WAF used?
+
+AWS does not publish a reliable global count of applications using this exact combination. However, it is a common architecture for applications hosted on AWS, particularly enterprise applications.
+
+| Service       | Purpose                                                          |
+| ------------- | ---------------------------------------------------------------- |
+| AWS ALB       | Distributes incoming HTTP/HTTPS traffic                          |
+| AWS WAF       | Protects applications against web exploits and malicious requests |
+| Both together | Traffic distribution + web application protection                |
+
+See [AWS Application Load Balancer](https://aws.amazon.com/elasticloadbalancing/application-load-balancer/) and [AWS WAF](https://aws.amazon.com/waf/).
+
+## 3. Three common production architectures
+
+### Architecture A – Cloudflare
+
+```mermaid
+flowchart LR
+    U[Users] --> CF[Cloudflare] --> A[Application]
+```
+
+Suitable for websites, SaaS applications and applications hosted on different cloud providers.
+
+### Architecture B – AWS WAF + ALB
+
+```mermaid
+flowchart LR
+    U[Users] --> W[AWS WAF] --> ALB[ALB] --> A[Application]
+```
+
+Suitable for applications hosted inside AWS.
+
+### Architecture C – Cloudflare + AWS WAF + ALB (combined protection)
+
+```mermaid
+flowchart LR
+    U[Users] --> CF[Cloudflare] --> W[AWS WAF] --> ALB[ALB] --> A[Application]
+```
+
+Suitable when an organization wants Cloudflare's global edge services and AWS-native application protection.
+
+## 4. Which architecture should you learn for enterprise banking?
+
+For an Angular + Node.js + PostgreSQL banking application, understand all of them:
+
+| Requirement                      | Recommended architecture                          |
+| -------------------------------- | ------------------------------------------------- |
+| Simple AWS deployment            | AWS WAF + ALB                                     |
+| Global CDN and edge protection   | Cloudflare + AWS ALB                              |
+| Multiple security layers         | Cloudflare + AWS WAF + ALB                        |
+| Internal banking APIs            | Private ALB + appropriate security controls       |
+
+**Recommendation:** Learn AWS WAF + ALB first, because you're focusing on AWS enterprise architecture. Then learn how Cloudflare fits in front of AWS.
+
+Cloudflare and AWS WAF are not necessarily competitors. They can complement each other.

@@ -125,3 +125,69 @@ flowchart LR
 The customer gets only 5 successful requests across both instances.
 
 **One technical detail:** Redis must perform the counter update and limit check atomically (for example, using a Lua script). Otherwise, simultaneous requests can exceed the limit.
+
+---
+
+## 4. Where does standard NGINX store rate-limit counters?
+
+Standard NGINX stores `limit_req` counters in a **local shared memory zone** (`zone=name:size`) provided by `ngx_http_limit_req_module`.
+
+```nginx
+limit_req_zone $binary_remote_addr zone=api:10m rate=10r/s;
+```
+
+This memory is shared by all NGINX worker processes on **one machine**, so lookups are very fast with virtually zero latency. It has specific architectural implications:
+
+- **Single-node scope:** The memory is local to the server. Rate limits are not shared across multiple NGINX instances in a load-balanced or auto-scaling cluster.
+- **Volatile state:** Counters are lost if NGINX is restarted or the server reboots (they persist across graceful configuration reloads).
+- **Memory management:** NGINX uses a Least Recently Used (LRU) algorithm to evict old entries if the zone fills up. Each tracked key (such as an IP address) takes roughly 64 to 128 bytes.
+
+### Banking architecture example
+
+Two NGINX instances sit behind an AWS Application Load Balancer (ALB).
+
+```mermaid
+flowchart TB
+    C[Bank customers] --> ALB[AWS ALB]
+    ALB --> N1["NGINX - AZ A<br/>Local zone A<br/>IP 101 → 5 req<br/>IP 102 → 3 req"]
+    ALB --> N2["NGINX - AZ B<br/>Local zone B<br/>IP 101 → 2 req<br/>IP 102 → 4 req"]
+```
+
+The two memory zones are independent, so the same customer has separate counters on each instance.
+
+If the policy allows 10 requests per second per customer IP and the ALB spreads requests across both instances, the customer can exceed 10 requests per second across the cluster. This is the **distributed rate-limiting problem**.
+
+### Options for distributed limits
+
+| Approach                   | Counter location         | Distributed limits           |
+| -------------------------- | ------------------------ | ---------------------------- |
+| NGINX Open Source          | Local shared memory      | No                           |
+| NGINX Plus with zone sync  | Synchronized zones       | Yes                          |
+| NGINX + OpenResty + Redis  | External Redis           | Yes, with custom implementation |
+
+**NGINX Plus:** Shared-zone synchronization (the `sync` parameter of `limit_req_zone`) is a **commercial** NGINX Plus feature. It is not available in open-source NGINX.
+
+**Redis:** Both NGINX instances consult the same rate-limit state (through OpenResty/Lua or NJS), and the Node.js banking API sits behind them.
+
+```mermaid
+flowchart LR
+    ALB[AWS ALB] --> N1[NGINX A]
+    ALB --> N2[NGINX B]
+    N1 --> R[(Centralized Redis<br/>shared counters)]
+    N2 --> R
+    N1 --> API[Node.js Banking API]
+    N2 --> API
+```
+
+Redis adds network latency and availability considerations, but lets multiple instances coordinate one limit.
+
+### Recommendation for the banking architecture
+
+Don't introduce Redis just because there are two NGINX instances. Start from the requirement:
+
+- **Cloudflare:** Block malicious traffic before it reaches AWS.
+- **AWS WAF:** Apply centralized edge-level protection.
+- **NGINX:** Apply local application-level rate limits.
+- **Redis:** Add centralized application-level counters only if strict cross-instance limits are required.
+
+A local NGINX limit still protects each individual instance, even though it cannot enforce one global limit across the cluster.
