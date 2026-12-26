@@ -51,3 +51,132 @@ What changed when they separated compute from storage.
 10. IRCTC System Design, Gaurav Sen interviewed by Keerti Purswani (59 min)
 Watch an expert answer the Tatkal problem live, then try it yourself before he does.
 [youtu.be/j3etJx7M0Sc](https://youtu.be/j3etJx7M0Sc)
+
+---
+
+## High-level takeaways from the JioCinema IPL streaming podcast.
+
+### **Core takeaways**
+
+1. **Keep all features behind a feature flag.** This helps when you need to turn something off that's breaking production without doing a code release.
+2. **Wherever possible, have a standby setup like a static API** that can keep your most business-critical services up, so there is no customer or business impact if a disaster strikes your system.
+3. **Run-time auto scaling of DB capacity doesn't necessarily work for use cases like live streaming.** You need to scale up before traffic surges.
+4. **Do careful planning and back-of-the-envelope calculations for all system components likely to be hit by traffic surges,** such as DBs, Kafka and CDN.
+
+### **Additional high-level takeaways**
+
+**5. Design for graceful degradation, not just availability.**
+
+When the system is under extreme load, every feature doesn't need to remain available.
+
+- Keep the core business journey working — in this case, live video playback.
+- Temporarily disable non-essential features such as stickers, additional statistics or personalization.
+- Prioritize features according to business impact: P0, P1 and P2.
+
+**Lesson:** A partially functional system is often better than a completely unavailable system.
+
+**6. Avoid making every operation synchronous.**
+
+Not every user action needs to be processed immediately.
+
+For example, during a live match:
+
+- Video playback is critical and should remain responsive.
+- Reactions, chat messages and view counters can be processed asynchronously.
+- Kafka can absorb events and allow background consumers to process them.
+
+If Kafka becomes unavailable, temporary buffering and prioritization can help protect the main application flow.
+
+**Lesson:** Separate critical user-facing operations from background processing.
+
+**7. CDN strategy is more than just caching — think about CDN failover.**
+
+Don't depend on a single CDN provider.
+
+- Use multiple CDN providers.
+- Monitor their health and performance.
+- Route traffic to a healthy CDN.
+- Fail over when a CDN experiences problems.
+
+**Lesson:** Avoid single points of failure, including external infrastructure providers.
+
+**8. Test failures deliberately before production.**
+
+Don't only test whether your application works when everything is healthy.
+
+Simulate:
+
+- API returning HTTP 500 errors.
+- Slow network responses.
+- DNS resolution failures.
+- CDN unavailability.
+- Backend timeouts.
+
+The podcast discussed using Charles Proxy to simulate network failures and test application behaviour.
+
+**Lesson:** Reliability comes from testing how the system behaves when things go wrong.
+
+**9. Monitor the entire system, not just application servers.**
+
+A system can have healthy application servers and still be unavailable to customers.
+
+The podcast's DNS incident illustrates this: users couldn't access the application because of a DNS resolution problem, even though the CDN, load balancer and backend were healthy.
+
+Monitor:
+
+- DNS resolution.
+- CDN health and cache-hit ratio.
+- API latency and error rates.
+- Database connections and query performance.
+- Kafka lag and processing throughput.
+- CPU, memory and network bandwidth.
+
+**Lesson:** Monitor the complete customer request journey, including dependencies outside your application.
+
+**10. Scaling down is as important as scaling up.**
+
+After a major traffic spike, don't immediately terminate additional infrastructure. Traffic can suddenly increase again because of an important match event.
+
+- Scale down gradually.
+- Monitor traffic and resource utilization.
+- Maintain sufficient capacity during critical periods.
+
+**Lesson:** Scaling decisions should consider traffic patterns, not just current CPU utilization.
+
+### **Consolidated system design lessons**
+
+| Area                    | Key architectural lesson                  |
+| ----------------------- | ----------------------------------------- |
+| Feature management      | Feature flags and runtime controls        |
+| Disaster recovery       | Static fallback for critical APIs         |
+| Database                | Pre-scaling and capacity planning         |
+| Capacity planning       | Back-of-the-envelope calculations         |
+| Resilience              | Graceful degradation                      |
+| Asynchronous processing | Kafka and background processing           |
+| CDN                     | Multi-CDN and failover                    |
+| Testing                 | Failure simulation and resilience testing |
+| Observability           | End-to-end monitoring                     |
+| Autoscaling             | Controlled scale-out and scale-in         |
+
+### **The biggest takeaway**
+
+There is one overarching architectural principle connecting all these lessons:
+
+**Don't design a system assuming that every component will always work perfectly. Design it so that the business can continue operating even when individual components fail.**
+
+For example, in an IPL streaming platform:
+
+- If the database struggles → serve cached or pre-generated data.
+- If Kafka struggles → buffer and prioritize events.
+- If a CDN fails → route traffic through another CDN.
+- If optional features overload the backend → disable them using feature flags.
+- If traffic suddenly increases → use pre-planned capacity and autoscaling.
+
+That is the difference between simply building a scalable application and engineering a resilient, large-scale production system.
+
+For system design interviews, remember this phrase:
+
+**"Predict the bottleneck, prepare for the failure, and protect the critical business journey."**
+
+---
+
