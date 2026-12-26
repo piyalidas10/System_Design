@@ -2,6 +2,10 @@
 
 This is based on an interview with **Prachi, Senior Engineering Director at JioCinema**. She discusses the technology, architecture, infrastructure, scalability and operational practices behind streaming IPL matches to millions of concurrent users.
 
+How JioCinema streams IPL to 20 million devices, with Prachi Sharma and Arpit Bhayani (45 min)
+The IPL streaming setup, explained by an engineer from the JioCinema team.
+[youtu.be/36N1Bz7qW0A](https://youtu.be/36N1Bz7qW0A)
+
 The biggest takeaway is:
 
 **At IPL scale, successful engineering is not just about adding more servers. It is about capacity planning, database protection, CDN optimization, caching, graceful degradation, automation and having multiple fallback plans.**
