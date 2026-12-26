@@ -12,11 +12,26 @@ The cloud continuously monitors CPU usage, compares it against rules, and increa
 6. **Scale in.** The extra servers are automatically removed.
 7. **Stay within limits.** You set minimum and maximum server counts, so the bill stays under control. You get as many servers as the traffic needs, and you pay only for those.
 
+<img src="./imgs/Autoscaling_ Servers That Adapt.png" />
+
 ---
 
 # AWS Auto Scaling
 
-This video explains **AWS Auto Scaling** — how cloud infrastructure automatically increases or decreases the number of servers depending on application traffic.
+**AWS Auto Scaling** — how cloud infrastructure automatically increases or decreases the number of servers depending on application traffic.
+
+## AWS Auto Scaling components:
+- Amazon CloudWatch – monitors CPU utilization and triggers alarms.
+- AWS Auto Scaling – applies scaling policies.
+- EC2 Launch Template – defines how new EC2 instances are launched.
+- EC2 Auto Scaling Group (ASG) – manages instance capacity.
+- Application Load Balancer (ALB) – distributes traffic across instances.
+- Availability Zones – supports high availability.
+- Minimum, Desired and Maximum Capacity – controls scaling limits.
+- Scale-out and Scale-in – adds and removes EC2 instances automatically.
+One important production detail: The complete AWS architecture should also show the VPC, public/private subnets, target groups, health checks and multiple Availability Zones.
+
+<img src="./imgs/AWS Auto Scaling Workflow Infographic.png" />
 
 Let's understand it using an Angular + Node.js banking application architecture.
 
