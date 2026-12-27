@@ -52,6 +52,10 @@ What changed when they separated compute from storage.
 Watch an expert answer the Tatkal problem live, then try it yourself before he does.
 [youtu.be/j3etJx7M0Sc](https://youtu.be/j3etJx7M0Sc)
 
+11. JioHostar IPL Streaming by Prachi Sharma (18 min)
+Prachi Sharma - When Millions Tune In: Server-Guided Ad Insertion for Live Sports Streaming
+[https://www.youtube.com/watch?v=SlLD-gvX7nM](https://www.youtube.com/watch?v=SlLD-gvX7nM)
+
 ---
 
 ## High-level takeaways from the JioCinema IPL streaming podcast.

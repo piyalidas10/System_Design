@@ -1,390 +1,292 @@
-# **Image Storage: BLOB vs Object Storage + CDN**
+# Image Handling in System Design: BLOB, Base64 Bundling, Sprite Images and CDN
 
-## **1. Are images just binary data? How should they be stored?**
+These four concepts are related to image handling, but they solve different problems.
 
-At the lowest level, an image is just a sequence of binary data (zeros and ones, grouped into bytes) representing pixel colors, compression instructions, and metadata (like JPEG or PNG headers).
+First, an important clarification: they are not four competing types of image storage. They belong to different categories.
 
-However, in real-world software architecture, there is a big distinction between how an image *can* be stored in a database versus how it *should* be stored.
+- **BLOB**: How to store image data.
+- **Base64**: How to encode image data.
+- **Sprite**: How to combine multiple images into one file.
+- **CDN**: How to distribute and deliver images.
 
-### **A. Storing the raw bytes directly (BLOB)**
+Let's understand each using a Dream11 IPL example.
 
-You can store the actual binary data inside a database column using a **BLOB** (Binary Large Object) or `BYTEA` data type.
+## 1. BLOB (Binary Large Object)
 
-- **Pros:** Keeps data in one place, enforces strict transactional integrity (if you delete a user record, their profile picture is deleted at the exact same time), and simplifies database backups.
-- **Cons:** Bloats the database size rapidly, slows down queries and backups, consumes heavy database RAM/CPU when serving files, and cannot easily leverage Content Delivery Networks (CDNs) for fast loading.
+**Purpose: Store actual image data inside a database.**
 
-### **B. Storing a reference / URL (industry standard)**
+Suppose Dream11 wants to store images of Virat Kohli, Rohit Sharma and MS Dhoni.
 
-Most modern applications do **not** store the image bytes inside the database. Instead, they upload the binary file to dedicated object storage (like AWS S3, Google Cloud Storage, or Cloudflare R2) and store only the **file path or URL** as a simple text string (`VARCHAR`) in the database.
+There are two ways:
 
-- **Pros:** Much cheaper storage, keeps the database fast and lightweight, and allows images to be cached and served globally via a CDN.
-- **Cons:** Requires managing two separate systems (the database and the file storage), meaning you have to handle cleanup manually if a database record is deleted.
+- Store the actual image bytes in a database.
+- Store the image file in external storage and keep its URL in the database.
 
-### **When to use which?**
-
-- **Use BLOBs** for very small images (like tiny icons or thumbnails under a few kilobytes), low-traffic internal tools, or strict compliance scenarios where files cannot leave the database environment.
-- **Use Object Storage + URLs** for almost everything else, especially user-uploaded photos, high-resolution media, or any public-facing web/mobile app.
-
-When designing a system, two things decide the approach:
-
-- **Which database** is used (PostgreSQL, MySQL, MongoDB, etc.)
-- The **average size and volume** of the images
-
-## **2. Images are kept in a CDN and CDN URLs are saved in the database — is that right?**
-
-This understanding is aligned with how most modern, high-traffic applications manage images. There is one small architectural distinction:
-
-**Images are stored in Object Storage, distributed through a CDN, and their URLs or keys are stored in the database.**
-
-A CDN is generally not the permanent storage location. It is the delivery and caching layer.
-
-### **A. Real-world architecture**
-
-For example, imagine an e-commerce application where users upload product images.
-
-```mermaid
-flowchart TD
-    U["User uploads an image<br/>product-image.jpg"] --> API["Backend API (Node.js)<br/>Validates the image and uploads it"]
-    API --> S3["Object Storage (AWS S3)<br/>Permanent image storage<br/>Stores actual binary image data"]
-    API --> DB["PostgreSQL Database<br/>Stores image URL / object key,<br/>not image bytes"]
-    S3 -.->|"Origin"| CDN["CDN (Amazon CloudFront)<br/>Caching and global delivery"]
-```
-
-Example database record:
-
-```plaintext
-product_id: 101
-image_url:
-https://cdn.example.com/products/101.jpg
-```
-
-*Note: The database URL is saved by the backend as part of the upload workflow. It does not have to be saved after the CDN has cached the image.*
-
-### **B. What happens when a user views the image?**
-
-Suppose another user opens the product page.
-
-1. Angular requests product information from Node.js.
-2. Node.js retrieves product details and the image URL from PostgreSQL.
-3. Angular receives the image URL.
-4. The browser requests the image from CloudFront.
-5. If the image is already cached at the CDN edge, CloudFront returns it directly.
-6. Otherwise, CloudFront fetches it from S3, caches it, and returns it.
-
-**The important distinction**
-
-| Component  | Responsibility                                        |
-| ---------- | ----------------------------------------------------- |
-| PostgreSQL | Image URL / object key                                |
-| S3         | Actual image bytes                                    |
-| CloudFront | Delivers cached copies of the images closer to users  |
-
-### **C. Relation to CDN image bundling**
-
-Consider the case where 30–50 images generated millions of CDN requests (see the IPL stickers incident in [`Streaming`](../Streaming/IPL%20Live%20Streaming%20Architecture%20&%20Engineering.md)).
-
-There are two different optimization strategies:
-
-| Strategy                | Purpose                                              |
-| ----------------------- | ---------------------------------------------------- |
-| CDN caching             | Avoid repeatedly fetching images from origin storage |
-| Image bundling / Base64 | Reduce the number of individual image requests       |
-
-They solve different performance problems.
-
-**One important correction:** Even if images are served through a CDN, the CDN does not necessarily own the original files. S3 (or another object storage service) typically remains the source of truth.
-
-This is the architecture to generally understand for enterprise Angular + Node.js + PostgreSQL applications.
-
-## **3. What does BLOB storage mean? Two alternative architectures**
-
-**BLOB means storing the actual image binary data inside the database instead of storing the image in S3/Object Storage.**
-
-### **A. Architecture A: store images as BLOBs in PostgreSQL**
-
-```mermaid
-flowchart TD
-    U["User uploads image"] --> N["Node.js Backend<br/>Receives image bytes"]
-    N --> P["PostgreSQL Database<br/>BYTEA / BLOB<br/>Stores actual image binary data"]
-    P --> R["Node.js retrieves image bytes"]
-    R --> A["Angular Browser<br/>Displays the image"]
-```
-
-```plaintext
-product_id: 101
-image_data: [binary bytes]
-```
-
-Here, PostgreSQL stores the actual image, not just its URL.
-
-For PostgreSQL, the relevant data type is `BYTEA`. PostgreSQL also supports Large Objects for larger binary data.
+Example PostgreSQL table:
 
 ```sql
-CREATE TABLE products (
+CREATE TABLE players (
     id SERIAL PRIMARY KEY,
-    product_name VARCHAR(100),
-    image_data BYTEA
+    name VARCHAR(100),
+    image BYTEA
 );
 ```
 
-### **B. Architecture B: store images in S3 + CDN**
+Here, `BYTEA` stores the actual binary image data.
+
+**Architecture:**
 
 ```mermaid
 flowchart TD
-    U["User uploads image"] --> N["Node.js Backend"]
-    N --> S3["AWS S3<br/>Actual image binary data"]
-    N --> P["PostgreSQL<br/>Stores only image URL / object key"]
-    S3 --> CF["CloudFront CDN<br/>Image caching and delivery"]
+    A[Application] <-->|Read / write| B[(PostgreSQL Database<br/>Player details + actual image binary data)]
 ```
 
-```plaintext
-product_id: 101
-image_key: products/101.jpg
+**When to use:** Small applications, document management, or situations where keeping binary data transactionally associated with database records is useful.
+
+## 2. Base64 Bundling
+
+**Purpose: Encode images as text and bundle multiple images into a single API response.**
+
+Normally, your API might return:
+
+```json
+{
+  "players": [
+    {
+      "name": "Virat Kohli",
+      "image": "https://cdn.example.com/virat.webp"
+    },
+    {
+      "name": "Rohit Sharma",
+      "image": "https://cdn.example.com/rohit.webp"
+    }
+  ]
+}
 ```
 
-### **C. BLOB vs Object Storage + CDN**
+The browser downloads two separate images.
 
-| Comparison         | BLOB in PostgreSQL                  | S3 + CDN                |
-| ------------------ | ----------------------------------- | ----------------------- |
-| Actual image       | Database                            | S3                      |
-| Database stores    | Image bytes                         | URL/object key          |
-| CDN integration    | Requires additional setup           | Straightforward         |
-| Database size      | Increases significantly             | Remains smaller         |
-| Image delivery     | Usually through backend             | Direct CDN delivery     |
-| Global scalability | Less convenient                     | Excellent               |
-| Backup             | Database backup includes image data | Separate storage backup |
+Instead, you can convert the image bytes into Base64 strings and return them directly.
 
-### **D. Can we use a CDN even with BLOB storage?**
-
-**Yes. This is an important distinction.**
-
-You can technically build this architecture:
-
-```plaintext
-Angular
-   |
-   v
-CloudFront CDN
-   |
-   v
-Node.js Backend
-   |
-   v
-PostgreSQL (BYTEA)
+```json
+{
+  "players": [
+    {
+      "name": "Virat Kohli",
+      "image": "data:image/webp;base64,UklGR..."
+    },
+    {
+      "name": "Rohit Sharma",
+      "image": "data:image/webp;base64,UklGR..."
+    }
+  ]
+}
 ```
 
-The backend retrieves the image bytes from PostgreSQL and returns them. CloudFront can cache the HTTP response.
+**Architecture:**
 
-However, this does not eliminate the database workload when CloudFront needs to fetch an uncached image.
-
-### **E. Real-world recommendation**
-
-For an enterprise application architecture:
-
-- Angular: Displays images.
-- Node.js: Handles uploads and authorization.
-- PostgreSQL: Stores image metadata and object keys.
-- AWS S3: Stores actual image bytes.
-- CloudFront: Caches and delivers images.
-
-**Recommendation:** Use BLOB when binary data must participate in database transactions or when the files are small and the workload is limited. Use S3 + CDN for typical enterprise image and media delivery.
-
-The key concept to remember:
-
-> BLOB is a way to store binary data inside a database. CDN is a way to deliver content efficiently. They solve two different problems.
-
-## **4. When do companies deliberately choose BLOB storage?**
-
-First, remember:
-
-- **BLOB:** The database stores the actual file bytes.
-- **Object Storage:** S3 stores the actual file bytes.
-- **CDN:** Caches and delivers files closer to users.
-
-BLOB is not obsolete. It is useful when the relationship between binary data and database transactions, security, or data consistency is important.
-
-### **A. Real-world scenarios where BLOB makes sense**
-
-#### **Scenario 1: Banking – customer KYC documents**
-
-Imagine a banking application where customers upload:
-
-- PAN card scans.
-- Aadhaar document scans.
-- Passport copies.
-- Signed account-opening forms.
-
-Suppose a customer submits an account-opening application. The application must save:
-
-1. Customer details.
-2. KYC document.
-3. Application status.
-
-With BLOB storage:
-
-```plaintext
-Customer Application
-        |
-        v
-Node.js Banking API
-        |
-        v
-PostgreSQL
-   |
-   +---- customer_details
-   |
-   +---- kyc_documents
-           |
-           +---- document_id
-           +---- customer_id
-           +---- document_type
-           +---- document_data (BYTEA)
+```mermaid
+flowchart TD
+    A[Backend API] -->|Encodes images as Base64| B[Single JSON Response<br/>Player details + 50 Base64 image strings]
+    B --> C[Mobile Application<br/>Decodes and displays images]
 ```
 
-```sql
-CREATE TABLE kyc_documents (
-    document_id SERIAL PRIMARY KEY,
-    customer_id INTEGER,
-    document_type VARCHAR(50),
-    document_data BYTEA,
-    uploaded_at TIMESTAMP DEFAULT NOW()
-);
-```
+**Advantages:**
 
-**Why BLOB might be selected:**
+- Can reduce the number of HTTP requests.
+- No separate image download requests are required for bundled images.
+- Useful when images are small and requested together.
 
-- Document data and its metadata can participate in one database transaction.
-- Database permissions can control access to document records.
-- Backups can include the document bytes and related records.
+**Disadvantages:**
 
-Note: For large-scale banking document management, encrypted object storage with strict access controls is also very common. BLOB is not automatically more secure or compliant.
+- Base64 increases raw data size by approximately 33%.
+- Larger JSON responses.
+- Additional decoding and memory overhead.
+- Individual image caching becomes harder.
 
-#### **Scenario 2: Healthcare – patient medical reports**
+**When to use:** Small icons, thumbnails, or a fixed set of small images that are always requested together.
 
-Imagine a hospital management system. Patients have:
+## 3. Sprite Images
 
-- Blood test reports.
-- Prescriptions.
-- Doctor-signed documents.
-- Small scanned medical reports.
+**Purpose: Combine multiple images into one larger image file.**
 
-A hospital may store small documents as BLOBs alongside patient and report metadata.
+Imagine Dream11 has 50 player stickers.
 
-```plaintext
-Patient
-   |
-   v
-Medical Reports
-   |
-   +---- report_id
-   +---- patient_id
-   +---- report_type
-   +---- report_date
-   +---- report_data (BYTEA)
-```
-
-**Why BLOB might be selected:** A report and its associated database record can be saved transactionally.
-
-For large radiology images, CT scans, MRI files and medical imaging archives, specialized imaging storage or object storage is generally more appropriate.
-
-#### **Scenario 3: Enterprise application – digital signatures**
-
-Imagine an enterprise contract-management application. An employee uploads a signed PDF contract.
-
-The application stores:
-
-- Contract ID.
-- Employee ID.
-- Contract status.
-- Actual signed PDF bytes.
-
-Why BLOB?
-
-The signed document may need to be associated closely with its contract record and version history. It can also be useful for preserving a document and its metadata in a single transaction.
-
-#### **Scenario 4: Internal enterprise application – small icons and thumbnails**
-
-Imagine an internal employee-management application. It contains:
-
-- Employee profile pictures.
-- Department icons.
-- Small status icons.
-- Tiny thumbnails.
-
-If the application has only 100–500 employees, storing small images in PostgreSQL can be perfectly reasonable.
-
-Why introduce S3, CDN, upload workflows and additional infrastructure for a small internal application if the database can comfortably handle the workload?
-
-#### **Scenario 5: Financial transaction evidence**
-
-Imagine a financial application that stores transaction-related evidence:
-
-- Small payment receipts.
-- Transaction confirmation documents.
-- Signed authorization files.
-
-BLOB storage can help keep evidence and transaction metadata together transactionally.
-
-However, large volumes of receipts and long-term archival data are often better suited to object storage.
-
-### **B. Which industries use which approach?**
-
-| Industry / use case                      | Possible storage approach   |
-| ---------------------------------------- | --------------------------- |
-| Banking – small KYC documents            | BLOB or Object Storage      |
-| Healthcare – small reports               | BLOB or Object Storage      |
-| Healthcare – MRI/CT images               | Specialized imaging storage |
-| E-commerce – product photos              | S3 + CDN                    |
-| Social media – user photos/videos        | Object Storage + CDN        |
-| Enterprise – small employee icons        | BLOB                        |
-| Contract management – signed PDFs        | BLOB or Object Storage      |
-| Financial systems – small evidence files | BLOB or Object Storage      |
-
-### **C. What happens to performance when BLOB grows?**
-
-Imagine a PostgreSQL database with:
-
-| Data                        | Size                  |
-| --------------------------- | --------------------- |
-| Customer records            | Small                 |
-| Transaction records         | Manageable            |
-| Image and document BLOBs    | Potentially large     |
-
-This is an illustrative storage distribution, not measured data.
+Instead of downloading 50 individual images, you combine all 50 into one large image called a sprite sheet.
 
 For example:
 
-- 100,000 images.
-- Average image size = 2 MB.
-- Total image storage = approximately 200 GB.
+- Image 1: Virat Kohli
+- Image 2: Rohit Sharma
+- Image 3: MS Dhoni
+- ...
+- Image 50: Another player
 
-Now imagine PostgreSQL backups, replication, database storage and maintenance all dealing with that additional binary data.
+All are arranged in one image.
 
-This is where separating object storage becomes attractive.
+The frontend uses CSS background positioning to display the required portion.
 
-### **D. How to decide: BLOB or S3?**
+Example:
 
-**Do you need to store binary files?**
+```css
+.player-virat {
+    width: 100px;
+    height: 100px;
 
-| BLOB candidate                    | S3 candidate            |
-| --------------------------------- | ----------------------- |
-| Small files                       | Large-scale media       |
-| Limited volume                    | Large files             |
-| Transactional consistency         | High traffic            |
-| Internal application              | Global delivery         |
-| Database-centric access           | CDN caching             |
-|                                   | Independent scaling     |
+    background-image: url('/players-sprite.webp');
 
-### **E. Important interview concept**
+    background-position: 0 0;
+}
 
-There are three different architectural responsibilities:
+.player-rohit {
+    width: 100px;
+    height: 100px;
 
-| Technology       | Responsibility                 |
-| ---------------- | ------------------------------ |
-| PostgreSQL BYTEA | Stores actual binary data      |
-| AWS S3           | Stores objects/files           |
-| CloudFront CDN   | Caches and distributes content |
+    background-image: url('/players-sprite.webp');
 
-**One final point:** BLOB does not mean the image is automatically loaded into RAM whenever you query the database. PostgreSQL can retrieve binary data selectively. The performance impact depends on file size, query patterns, concurrency, caching, and database configuration.
+    background-position: -100px 0;
+}
+```
 
-For an Angular + Node.js + PostgreSQL enterprise architecture, use BLOB for small, database-centric binary documents where transactional consistency matters, and S3 + CloudFront for user-uploaded photos, larger documents, and high-volume media.
+**Architecture:**
+
+```mermaid
+flowchart TD
+    A[One Sprite Image<br/>50 player stickers combined into one file] -->|Single download| B[Frontend CSS<br/>Uses background-position to select individual stickers]
+    B --> C[Displays 50 Stickers]
+```
+
+**Advantages:**
+
+- One image download instead of 50.
+- Reduces HTTP request overhead.
+- Can work well for small, fixed collections of icons.
+
+**Disadvantages:**
+
+- Updating one image may require regenerating the sprite.
+- Complex CSS positioning.
+- Loading the entire sprite when only one image is needed can waste bandwidth.
+- Less convenient for dynamically changing image collections.
+
+**When to use:** Game icons, UI icons, fixed sets of small images.
+
+## 4. CDN (Content Delivery Network)
+
+**Purpose: Distribute images geographically and deliver them efficiently to users.**
+
+Suppose Dream11's image server is located in Mumbai.
+
+A user in Kolkata requests Virat Kohli's image.
+
+Without a CDN, the request may travel to the origin server in Mumbai.
+
+With a CDN such as Amazon CloudFront:
+
+- Image is stored in an origin, such as Amazon S3.
+- CDN caches a copy at an edge location.
+- Subsequent users can receive the cached image from an appropriate nearby edge location.
+
+**Architecture:**
+
+```mermaid
+flowchart TD
+    A[User / Mobile Application] -->|Request image| B[CDN Edge Cache<br/>Serves cached images when available]
+    B -->|Cache hit: cached image| A
+    B -.->|Cache miss| C[(Origin Storage: Amazon S3<br/>Stores original image files)]
+    C -.->|Original image| B
+```
+
+**Advantages:**
+
+- Lower latency.
+- Reduces repeated requests to the origin.
+- Handles large-scale image delivery.
+- Improves availability and scalability.
+
+**Disadvantages:**
+
+- CDN caching and invalidation need management.
+- Cache misses still require fetching from the origin.
+- CDN usage has a cost.
+
+**When to use:** Large-scale applications, e-commerce, social media, gaming and sports applications.
+
+## 5. All four concepts compared
+
+| Concept         | Main purpose                 | Reduces HTTP requests?            |
+| --------------- | ---------------------------- | --------------------------------- |
+| BLOB            | Store binary data in DB      | No, not automatically             |
+| Base64 Bundling | Package images in JSON       | Yes, if bundled into one API call |
+| Sprite Images   | Combine images into one file | Yes                               |
+| CDN             | Distribute and cache images  | No, not inherently                |
+
+## 6. How they can work together
+
+This is the most important system design concept.
+
+You don't necessarily need to choose only one. These techniques can be combined.
+
+For example, a production Dream11-like architecture:
+
+```mermaid
+flowchart TD
+    A[Mobile Application] -->|1. Request player data| B[Backend API]
+    B -->|2. Query| C[(PostgreSQL<br/>Player metadata and image URLs)]
+    C -->|3. Metadata + image URLs| B
+    B -->|4. API response| A
+    A -->|5. Request images| D[CloudFront CDN<br/>Caches and delivers images]
+    D -.->|Cache miss| E[(Amazon S3<br/>WebP images or sprite sheets)]
+    E -.->|Original image| D
+    D -->|6. Cached images| A
+    A --> F[Mobile Application displays images]
+```
+
+Here, you could use:
+
+- PostgreSQL for player information.
+- S3 for image storage.
+- WebP for image compression.
+- CloudFront for image delivery.
+- Sprite sheets for fixed collections of small stickers, if appropriate.
+- Base64 for small images that need to be embedded in an API response.
+
+## 7. Test your understanding
+
+**1. Which approach stores the actual image binary data inside PostgreSQL?**
+
+- CDN
+- **BLOB / BYTEA** ✅
+- Base64 Bundling
+- Sprite
+
+`BYTEA` stores binary image data directly in PostgreSQL.
+
+**2. Which approach combines 50 images into one larger image file?**
+
+- BLOB
+- CDN
+- **Sprite Images** ✅
+- Base64
+
+A sprite sheet combines multiple images into one file.
+
+**3. Which approach distributes images through geographically distributed edge locations?**
+
+- **CDN** ✅
+- BLOB
+- Base64
+- Sprite
+
+A CDN caches and delivers content from edge locations.
+
+**4. Does using a CDN automatically reduce 50 image HTTP requests to one?**
+
+- Yes, always
+- **No, it reduces latency and origin load, not necessarily request count** ✅
+
+A CDN can serve all 50 requests efficiently, but they are still 50 requests unless you bundle or combine the assets.
+
+## Recommendation for system design preparation
+
+Understand these four as four different layers of image handling: **storage, encoding, packaging and delivery**. This distinction will help you answer follow-up architecture questions much more confidently.
