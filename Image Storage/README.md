@@ -9,6 +9,8 @@ First, an important clarification: they are not four competing types of image st
 - **Sprite**: How to combine multiple images into one file.
 - **CDN**: How to distribute and deliver images.
 
+<img src="./imgs/Image Handling in System Design.png" />
+
 Let's understand each using a Dream11 IPL example.
 
 ## 1. BLOB (Binary Large Object)
@@ -113,6 +115,8 @@ flowchart TD
 Imagine Dream11 has 50 player stickers.
 
 Instead of downloading 50 individual images, you combine all 50 into one large image called a sprite sheet.
+
+<img src="https://images.openai.com/static-rsc-4/gLaus6In5Ma_VdeAI3AINoujfTFtmV1e_Z0Mv6LcyyATjGQqF7YkhMezSBS4Uowc534GBud6s3ZmB_-dIbVkbBUOg6mCzbD2yFR6wQzVzxOgNUsXlUQGVIn6jIFr-NsGbW9NIgY27bz7SFc36zmnUU_QN2aafzO1MXWF4ahzTcYzoykvS2HdNEQnJIngblp5?purpose=fullsize" />
 
 For example:
 
