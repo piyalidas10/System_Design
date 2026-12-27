@@ -64,11 +64,11 @@ If using S3 One Zone - Infrequent Access, you are placing objects in a single AZ
 
 ### Did you know?
 
-The mapping of AZ names is unique per account. This means that `ap-southeast-2a` (Sydney Region) in one account may not be the same physical AZ as `ap-southeast-2a` in another account.
+The placement of AZs is unique per VPC, even in the same account. What this means is that `ap-southeast-2a` (Sydney Region) in one VPC may not be the same as `ap-southeast-2a` in another VPC! Absolute references are provided so you can align resources into the same AZ across different mappings, known as **Availability Zone IDs**. These map across different VPCs.
 
-To align resources into the same physical AZ across different accounts, use **Availability Zone IDs** (for example, `apse2-az1`). AZ IDs are the same for every account, even though the AZ names can map differently for each account.
+If you have traffic crossing from one VPC to another, to avoid cross-AZ charges you can reference the AZ ID across each VPC. The AZ IDs are the same for every account, even though the Availability Zone names can map differently for each account.
 
-If you have traffic crossing from one VPC to another, you can reference the AZ ID on each side to avoid cross-AZ charges.
+<img src="./imgs/vpc_availability_zone.webp" />
 
 ---
 
@@ -423,6 +423,15 @@ flowchart LR
     V3 <--> TGW
     TGW <--> TP
 ```
+
+
+## Custom failover health checks for private VPC resources
+
+You may want to monitor your resources with private IP addresses or private domain names in VPCs. You could associate that health check with a record in a Route 53 hosted zone (public or private) to achieve a failover scenario when the primary record is unhealthy.
+
+You can use an AWS CloudFormation template to perform TCP, HTTP, and HTTPS health checks for private resources in a VPC. The term *private resource* refers to any resource in a VPC not accessible over the internet.
+
+<img src="./imgs/vpc_Failover Health Checks.webp" />
 
 
 ## Summary Table: When to Use What?
