@@ -4,6 +4,19 @@ This directory contains deep-dives, manual walkthroughs, and production best pra
 
 Each guide breaks down a core AWS service, architecture pattern, or deployment blueprint with real-world banking application examples.
 
+- AWS VPC - provides an regional isolated network for your application. Every VPC lives inside a single AWS Region and can't directly span multiple Regions on its own.
+- Public subnets - contain internet-facing infrastructure, such as the Application Load Balancer.
+- Private subnets - contain your EC2 application servers.
+- VPC peering - a networking connection between two Virtual Private Clouds (VPCs) that lets resources communicate privately using IPv4 or IPv6 addresses—without going over the public internet, adding a gateway, or deploying extra hardware.
+- AWS Transit Gateway - connects VPC(virtual private cloud) and on-premises networks through a central hub. A managed, Regional cloud router that acts as a central hub to connect thousands of Amazon VPCs, AWS accounts, and on-premises networks in one place.
+- Auto Scaling Group (ASG) - automatically adds or removes EC2 instances.
+- Target Group - keeps track of the EC2 instances receiving traffic.
+- Health Checks - identify unhealthy instances.
+- Multiple Availability Zones (AZs) - provide high availability.
+- NAT gateway - gives private-subnet resources outbound-only internet access so external networks can't initiate connections to them.
+- Internet Gateway - gives public-subnet resources two-way (inbound and outbound) internet access
+- Amazon S3 (Simple Storage Service) - a cloud object storage service from AWS.It is regional for data storage, with global-feeling characteristics
+- Amazon CloudFront - a global AWS service, not a regional one. It caches and delivers static and dynamic content (like images, video, APIs, and web pages) through worldwide edge locations to cut latency and boost reliability.
 - Amazon CloudWatch – monitors CPU utilization and triggers alarms.
 - AWS Auto Scaling – applies scaling policies.
 - EC2 Launch Template – defines how new EC2 instances are launched.
@@ -12,13 +25,6 @@ Each guide breaks down a core AWS service, architecture pattern, or deployment b
 - Availability Zones – supports high availability.
 - Minimum, Desired and Maximum Capacity – controls scaling limits.
 - Scale-out and Scale-in – adds and removes EC2 instances automatically.
-- VPC - provides an isolated network for your application.
-- Public subnets - contain internet-facing infrastructure, such as the Application Load Balancer.
-- Private subnets - contain your EC2 application servers.
-- Auto Scaling Group (ASG) - automatically adds or removes EC2 instances.
-- Target Group - keeps track of the EC2 instances receiving traffic.
-- Health Checks - identify unhealthy instances.
-- Multiple Availability Zones (AZs) - provide high availability.
 
 
 ---
