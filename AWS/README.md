@@ -12,17 +12,19 @@ Each guide breaks down a core AWS service, architecture pattern, or deployment b
 - Auto Scaling Group (ASG) - automatically adds or removes EC2 instances.
 - Target Group - keeps track of the EC2 instances receiving traffic.
 - Health Checks - identify unhealthy instances.
-- Multiple Availability Zones (AZs) - provide high availability.
 - NAT gateway - gives private-subnet resources outbound-only internet access so external networks can't initiate connections to them.
 - Internet Gateway - gives public-subnet resources two-way (inbound and outbound) internet access
 - Amazon S3 (Simple Storage Service) - a cloud object storage service from AWS.It is regional for data storage, with global-feeling characteristics
-- Amazon CloudFront - a global AWS service, not a regional one. It caches and delivers static and dynamic content (like images, video, APIs, and web pages) through worldwide edge locations to cut latency and boost reliability.
+- CloudFront - a global AWS service, not a regional one. It caches and delivers static and dynamic content (like images, video, APIs, and web pages) through worldwide edge locations to cut latency and boost reliability.
+- CloudFront Edge Location - Location from which CDN content is served to users
 - Amazon CloudWatch – monitors CPU utilization and triggers alarms.
 - AWS Auto Scaling – applies scaling policies.
 - EC2 Launch Template – defines how new EC2 instances are launched.
 - EC2 Auto Scaling Group (ASG) – manages instance capacity.
 - Application Load Balancer (ALB) – distributes traffic across instances.
-- Availability Zones – supports high availability.
+- AWS Region - Geographical area, e.g. Mumbai, Frankfurt, Virginia (Region → Availability Zones → Data centers (physical buildings/racks))
+- Availability Zone (AZ) - Isolated data-centre location within an AWS Region
+- Fault tolerance - If one zone hits a power issue, hardware failure, or local outage, workloads in other zones keep running.
 - Minimum, Desired and Maximum Capacity – controls scaling limits.
 - Scale-out and Scale-in – adds and removes EC2 instances automatically.
 
