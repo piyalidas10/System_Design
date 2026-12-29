@@ -36,13 +36,16 @@ Example: Working from home and securely accessing internal IBM applications.
 
 **3. VDI – Virtual Desktop Infrastructure**
 
-![VPC](imgs/VDI.jpg)
+![VDI](imgs/VDI.jpg)
 
 Remote virtual computer
 
 Imagine having a company computer running in a data center, which you operate through your personal laptop.
 
 Example: Accessing a company-managed Windows desktop from home.
+
+
+[VDI (virtual desktop infrastructure)](https://cloud.google.com/discover/what-is-virtual-desktop-infrastructure-vdi?hl=en)
 
 ## **2. Real-life example: Working for a bank**
 
