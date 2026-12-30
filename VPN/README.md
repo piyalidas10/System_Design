@@ -225,3 +225,268 @@ Correct! Site-to-Site VPN connects two networks, rather than just one employee's
 Correct! VPN creates a secure tunnel. A firewall controls which traffic is allowed or blocked.
 
 **My recommendation for your AWS learning:** Learn VPN immediately after understanding VPC, public/private subnets, route tables and security groups. VPN makes much more sense once you understand how private networks communicate.
+
+## **9. Real-life enterprise scenario (IBM)**
+
+Let's understand the complete process step by step, using a real-life enterprise company scenario such as IBM.
+
+We will look at two situations:
+
+1. Employee working from home using VPN.
+2. Employee working inside the company office without a remote-access VPN.
+
+### **9.1 Working from home – VPN connection**
+
+Imagine you are an employee working from home. You want to access the company's internal employee portal (w3), source code repository, internal applications and databases.
+
+![Remote Access VPN](imgs/Remote%20Access%20VPN.jpg)
+
+**Remote employee connectivity**
+
+1. **Employee laptop**
+
+   ![Employee laptop](imgs/Employee%20laptop.jpg)
+
+   Your company provides a laptop with:
+   - Windows operating system
+   - Company security policies
+   - VPN client software
+   - Endpoint protection
+2. **Home Wi-Fi / Internet**
+
+   ![Wi-Fi or Internet](imgs/Wi-Fi%20or%20Internet.jpg)
+
+   Your laptop connects to your home router and gets internet access through your ISP (Internet Service Provider).
+
+   Example: Airtel, Jio or BSNL.
+3. **VPN client starts**
+
+   ![VPN client starts](imgs/VPN%20client%20starts.jpg)
+
+   You open the company's VPN client, such as Cisco Secure Client or another approved VPN application.
+
+   You authenticate using your corporate credentials, MFA or device certificate.
+4. **VPN gateway authenticates you**
+
+   ![VPN gateway authenticates you](imgs/VPN%20gateway%20authenticates%20you.png)
+
+   The company's VPN gateway verifies:
+   - Your identity.
+   - Your device compliance.
+   - Your access permissions.
+   - Your authentication factors.
+
+   If approved, it establishes an encrypted VPN tunnel.
+5. **Encrypted tunnel established**
+
+   ![Encrypted tunnel established](imgs/Encrypted%20tunnel%20established.jpg)
+
+   Your laptop can now send traffic through an encrypted connection to the corporate network.
+
+   Someone on the public internet cannot simply read the traffic inside this tunnel.
+6. **Corporate firewall and access policies**
+
+   ![Corporate firewall and access policies](imgs/Corporate%20firewall%20and%20access%20policies.jpg)
+
+   The company's security infrastructure checks which internal resources you are permitted to access.
+
+   VPN access does not automatically mean access to every server or database.
+7. **Access internal applications**
+
+   ![Employee Intranet](imgs/Employee%20Intranet.jpg)
+
+   You can access authorized resources such as:
+   - IBM w3 employee portal.
+   - Internal Git repositories.
+   - Jira and Confluence.
+   - Development environments.
+   - Internal applications.
+
+**Complete network flow**
+
+```plaintext
+Employee laptop (VPN client installed)
+        |
+Home Wi-Fi router
+        |
+Internet / ISP
+        |
+Corporate VPN Gateway (encrypted tunnel terminates here)
+        |
+Corporate firewall / security policies
+        |
+Internal corporate network
+        |
+Internal resources
+   +---- Employee portal
+   +---- Git / Jira
+   +---- Application servers
+   +---- Authorized databases
+```
+
+**What happens technically behind each step?**
+
+Here is what happens in the background when you connect.
+
+| Step | Technical operation   | Explanation                                                                                |
+| ---- | --------------------- | ------------------------------------------------------------------------------------------ |
+| 1    | Device registration   | Company identifies your managed laptop.                                                    |
+| 2    | IP assignment         | Home router assigns a private IP, such as `192.168.1.10`.                                  |
+| 3    | VPN authentication    | Corporate identity provider verifies your credentials and MFA.                             |
+| 4    | VPN tunnel            | VPN establishes an encrypted connection, commonly using IPsec or TLS-based VPN technology. |
+| 5    | Virtual IP assignment | VPN may assign your laptop a corporate VPN IP, such as `10.20.5.25`.                       |
+| 6    | Routing               | Your laptop learns which corporate network destinations should use the VPN.                |
+| 7    | DNS resolution        | Corporate DNS may resolve internal names such as `internal.company.com`.                   |
+| 8    | Authorization         | Firewall and access policies determine which resources you can access.                     |
+| 9    | Application access    | You open the internal application through the approved network path.                       |
+
+**Important concepts**
+
+**A. What is a VPN IP?**
+
+Your laptop can have two IP addresses:
+
+- Home network IP: `192.168.1.10`
+- Corporate VPN virtual IP: `10.20.5.25`
+
+The VPN virtual IP allows the corporate network to identify and route traffic from your VPN connection.
+
+**B. What is split tunneling?**
+
+There are two common VPN routing configurations:
+
+**Full tunnel VPN**
+
+```plaintext
+Employee laptop
+      |
+Corporate VPN
+      |
+Internet + corporate resources
+```
+
+All or almost all internet traffic passes through the corporate VPN.
+
+**Split tunnel VPN**
+
+```plaintext
+Employee laptop
+   |
+   +---- Corporate traffic ----> VPN tunnel
+   |
+   +---- Public internet  ----> Home ISP
+```
+
+Corporate traffic goes through VPN, while ordinary internet traffic can go directly through your home ISP.
+
+### **9.2 Working inside the company office – without remote VPN**
+
+Now imagine you enter an IBM office with your company laptop.
+
+The company already has a managed internal network. Your laptop connects to that network through corporate Wi-Fi or Ethernet.
+
+**Step-by-step process**
+
+1. **Enter the company building**
+
+   ![Enter the company building](imgs/Enter%20the%20company%20building.jpg)
+
+   You enter using your employee access card or another approved building authentication method.
+
+   The physical access system controls entry to the premises.
+2. **Connect to corporate Wi-Fi**
+
+   ![Connect to corporate Wi-Fi](imgs/Connect%20to%20corporate%20Wi-Fi.jpg)
+
+   Your laptop connects to the company's Wi-Fi SSID.
+
+   For example: `Company-Corporate`.
+3. **Network authentication**
+
+   ![Network authentication](imgs/Network%20authentication.jpg)
+
+   The company may use 802.1X authentication with a RADIUS server.
+
+   It checks your identity and/or device certificate before granting network access.
+4. **Network access control (NAC)**
+
+   The network may check whether your laptop is company-managed, compliant and running approved security software.
+
+   NAC can place devices into different network segments.
+5. **IP address assignment**
+
+   A DHCP server assigns your laptop an internal corporate IP address.
+
+   Example: `10.10.20.45`.
+6. **Corporate DNS**
+
+   Your laptop uses corporate DNS to resolve internal application names into IP addresses.
+7. **Access internal resources**
+
+   You can access the employee portal, development tools and other resources allowed by your identity and network policies.
+
+### **9.3 How does your laptop automatically connect when you enter the office?**
+
+This is particularly interesting.
+
+Some companies configure automatic corporate Wi-Fi connection using device certificates and enterprise authentication.
+
+For example:
+
+1. Your company laptop already has a corporate Wi-Fi profile configured.
+2. You enter the office and your laptop detects the corporate Wi-Fi SSID.
+3. Windows automatically connects to the saved network.
+4. The laptop presents its device certificate or authenticates using configured credentials.
+5. The corporate network validates the device through 802.1X / RADIUS.
+6. DHCP assigns an internal IP address.
+7. Network access policies determine which resources you can reach.
+
+**Automatic office connectivity**
+
+```plaintext
+Company laptop (saved Wi-Fi profile)
+        |
+Corporate Wi-Fi access point
+        |
+RADIUS authentication server
+        |
+NAC / Network access policies
+        |
+DHCP + Corporate DNS
+        |
+Corporate network connected
+```
+
+Notice that this is automatic network authentication, not necessarily automatic VPN authentication.
+
+### **9.4 Home vs office: final comparison**
+
+| Feature        | Working from home                              | Working in office                 |
+| -------------- | ---------------------------------------------- | --------------------------------- |
+| Internet       | Home ISP                                       | Corporate network                 |
+| Connection     | Home Wi-Fi                                     | Corporate Wi-Fi / Ethernet        |
+| Authentication | VPN + MFA                                      | 802.1X / device authentication    |
+| IP address     | VPN virtual IP                                 | Corporate internal IP             |
+| VPN            | Usually required for traditional remote access | Usually unnecessary               |
+| Security       | VPN gateway + firewall + policies              | NAC + firewall + network policies |
+| Internal apps  | Through VPN or ZTNA                            | Through corporate network or ZTNA |
+
+### **9.5 One more important enterprise concept: VPN vs ZTNA**
+
+Modern companies increasingly use **ZTNA (Zero Trust Network Access)** instead of giving employees broad access to an entire corporate network.
+
+- Traditional VPN: Establishes a secure network connection and provides access to permitted network destinations.
+- ZTNA: Grants access to specific applications based on user identity, device health and access policies.
+
+For example, an employee might access the internal Jira application through ZTNA without connecting to the entire corporate network.
+
+**Remember this distinction:**
+
+- VPN = Secure network connectivity.
+- ZTNA = Controlled application-level access.
+- NAC = Controls which devices can connect to the network.
+- Firewall = Controls permitted network traffic.
+- DNS = Resolves domain names into IP addresses.
+- DHCP = Assigns IP addresses automatically.
+
+These technologies can work together in a modern enterprise environment.
