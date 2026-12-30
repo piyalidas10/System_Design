@@ -39,6 +39,13 @@ Imagine you are an employee working from home. You want to access the company's 
    - Your access permissions.
    - Your authentication factors.
 
+   **Here is a quick look at what happens behind the scenes at each of your steps:**
+   
+   1. Identity & Authentication Factors: You enter your credentials (username/password) alongside Multi-Factor Authentication (MFA), such as a push notification, authenticator app code, or hardware token, to prove who you are.
+   2. Device Compliance (Posture Check): Before granting entry, the gateway checks your device's health—verifying things like an up-to-date OS, active antivirus/EDR software, disk encryption, and a valid corporate device certificate.
+   3. Access Permissions: Once your identity and device are verified, the gateway checks your role or security group to determine which specific internal networks, servers, or applications you are allowed to reach.
+   4. Encrypted VPN Tunnel: With all checks passed, the gateway establishes an encrypted tunnel (commonly using protocols like IPsec, WireGuard, or TLS/SSL), ensuring all data traveling between your device and the company network is unreadable to outsiders.
+
    If approved, it establishes an encrypted VPN tunnel.
 5. **Encrypted tunnel established**
 
@@ -141,3 +148,35 @@ Employee laptop
 ```
 
 Corporate traffic goes through VPN, while ordinary internet traffic can go directly through your home ISP.
+
+## **Home vs office: final comparison**
+
+| Feature        | Working from home                              | Working in office                 |
+| -------------- | ---------------------------------------------- | --------------------------------- |
+| Internet       | Home ISP                                       | Corporate network                 |
+| Connection     | Home Wi-Fi                                     | Corporate Wi-Fi / Ethernet        |
+| Authentication | VPN + MFA                                      | 802.1X / device authentication    |
+| IP address     | VPN virtual IP                                 | Corporate internal IP             |
+| VPN            | Usually required for traditional remote access | Usually unnecessary               |
+| Security       | VPN gateway + firewall + policies              | NAC + firewall + network policies |
+| Internal apps  | Through VPN or ZTNA                            | Through corporate network or ZTNA |
+
+## **One more important enterprise concept: VPN vs ZTNA**
+
+Modern companies increasingly use **ZTNA (Zero Trust Network Access)** instead of giving employees broad access to an entire corporate network.
+
+- Traditional VPN: Establishes a secure network connection and provides access to permitted network destinations.
+- ZTNA: Grants access to specific applications based on user identity, device health and access policies.
+
+For example, an employee might access the internal Jira application through ZTNA without connecting to the entire corporate network.
+
+**Remember this distinction:**
+
+- VPN = Secure network connectivity.
+- ZTNA = Controlled application-level access.
+- NAC = Controls which devices can connect to the network.
+- Firewall = Controls permitted network traffic.
+- DNS = Resolves domain names into IP addresses.
+- DHCP = Assigns IP addresses automatically.
+
+These technologies can work together in a modern enterprise environment.

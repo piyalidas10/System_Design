@@ -276,6 +276,13 @@ Imagine you are an employee working from home. You want to access the company's 
    - Your access permissions.
    - Your authentication factors.
 
+   **Here is a quick look at what happens behind the scenes at each of your steps:**
+   
+   1. Identity & Authentication Factors: You enter your credentials (username/password) alongside Multi-Factor Authentication (MFA), such as a push notification, authenticator app code, or hardware token, to prove who you are.
+   2. Device Compliance (Posture Check): Before granting entry, the gateway checks your device's health—verifying things like an up-to-date OS, active antivirus/EDR software, disk encryption, and a valid corporate device certificate.
+   3. Access Permissions: Once your identity and device are verified, the gateway checks your role or security group to determine which specific internal networks, servers, or applications you are allowed to reach.
+   4. Encrypted VPN Tunnel: With all checks passed, the gateway establishes an encrypted tunnel (commonly using protocols like IPsec, WireGuard, or TLS/SSL), ensuring all data traveling between your device and the company network is unreadable to outsiders.
+
    If approved, it establishes an encrypted VPN tunnel.
 5. **Encrypted tunnel established**
 
