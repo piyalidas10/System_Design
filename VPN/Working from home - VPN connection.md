@@ -2,7 +2,7 @@
 
 Imagine you are an employee working from home. You want to access the company's internal employee portal (w3), source code repository, internal applications and databases.
 
-![Remote Access VPN](imgs/Remote%20Access%20VPN.jpg)
+![Remote Access VPN](imgs/Remote%20Access VPN.jpg)
 
 ## **Remote employee connectivity**
 

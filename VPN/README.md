@@ -140,7 +140,7 @@ There are two types you should understand as a software developer learning AWS n
 
 One individual device connects to a company's private network.
 
-![Remote Access VPN](imgs/Remote%20Access%20VPN.jpg)
+![Remote Access VPN](imgs/Remote%20Access VPN.jpg)
 
 Example: An employee working from home connects to the bank's internal network.
 
